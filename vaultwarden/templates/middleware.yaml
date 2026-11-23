@@ -12,3 +12,6 @@ spec:
       - "10.42.0.0/16"       # Internal Kubernetes Pod network (k3s CNI pod-to-pod communication)
       - "10.43.0.0/16"       # Internal Kubernetes ClusterIP Service network
       - "127.0.0.1/32"       # Localhost loopback
+      - "fd00::/8"           # Local IPv6 Unique Local Addresses (ULA / internal network)
+      - "fe80::/10"          # IPv6 Link-Local addresses
+      - "::1/128"            # IPv6 Localhost loopback
