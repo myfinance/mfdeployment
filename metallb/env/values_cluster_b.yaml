@@ -1,4 +1,4 @@
 master_ip: 192.168.100.85
 metallbConfig:
-  ingressIp: 192.168.100.34
-  generalIpRange: 192.168.100.35-192.168.100.38
+  ingressIp: 192.168.100.40
+  generalIpRange: 192.168.100.41-192.168.100.49

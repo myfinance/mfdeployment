@@ -1,0 +1,12 @@
+master_ip: 192.168.100.81
+
+wireguard:
+  replicaCount: 1
+  loadBalancerIp: "192.168.100.39"
+  allowedTargets:
+    dnsIp: "192.168.100.1"
+    traefikIp: "192.168.100.30"
+    minecraftIp: "192.168.100.33"
+  persistence:
+    storageClassName: longhorn-ssd
+    size: 1Gi

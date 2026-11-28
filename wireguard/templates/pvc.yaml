@@ -1,0 +1,40 @@
+{{- if .Values.wireguard.persistence.createPvc | default true }}
+{{- if .Values.wireguard.persistence.volumeName }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.wireguard.persistence.volumeName }}
+spec:
+  capacity:
+    storage: {{ .Values.wireguard.persistence.size }}
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ .Values.wireguard.persistence.storageClassName }}
+  csi:
+    driver: driver.longhorn.io
+    fsType: ext4
+    volumeHandle: {{ .Values.wireguard.persistence.volumeName }}
+  claimRef:
+    namespace: {{ .Release.Namespace }}
+    name: {{ .Values.wireguard.app.dataPvc | default "wireguard-data-pvc" }}
+---
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.wireguard.app.dataPvc | default "wireguard-data-pvc" }}
+  labels:
+    app: {{ .Values.wireguard.app.name }}
+spec:
+  storageClassName: {{ .Values.wireguard.persistence.storageClassName }}
+  {{- if .Values.wireguard.persistence.volumeName }}
+  volumeName: {{ .Values.wireguard.persistence.volumeName }}
+  {{- end }}
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.wireguard.persistence.size }}
+{{- end }}

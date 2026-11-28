@@ -1,0 +1,107 @@
+{{- $dnsIp := .Values.wireguard.allowedTargets.dnsIp | default "192.168.100.1" -}}
+{{- $traefikIp := .Values.wireguard.allowedTargets.traefikIp | default "192.168.100.30" -}}
+{{- $minecraftIp := .Values.wireguard.allowedTargets.minecraftIp | default "" -}}
+{{- $wgPort := .Values.wireguard.env.wgPort | default "51820" -}}
+{{- $postUp := printf "iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables -A INPUT -p udp --dport %s -j ACCEPT; iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
+{{- $postDown := printf "iptables -t nat -D POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables -D INPUT -p udp --dport %s -j ACCEPT; iptables -D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
+{{- if $minecraftIp -}}
+  {{- $postUp = printf "%s iptables -A FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postUp $minecraftIp -}}
+  {{- $postDown = printf "%s iptables -D FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postDown $minecraftIp -}}
+{{- end -}}
+{{- $postUp = printf "%s iptables -A FORWARD -i wg0 -j DROP;" $postUp -}}
+{{- $postDown = printf "%s iptables -D FORWARD -i wg0 -j DROP;" $postDown -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.wireguard.app.name }}
+  labels:
+    app: {{ .Values.wireguard.app.name }}
+spec:
+  replicas: {{ .Values.wireguard.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Values.wireguard.app.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.wireguard.app.name }}
+    spec:
+      initContainers:
+        - name: enable-ip-forward
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - sysctl -w net.ipv4.ip_forward=1 && sysctl -w net.ipv4.conf.all.src_valid_mark=1
+          securityContext:
+            privileged: true
+      containers:
+        - name: {{ .Values.wireguard.app.name }}
+          image: {{ .Values.wireguard.image | default "ghcr.io/wg-easy/wg-easy:14" }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+                - SYS_MODULE
+          env:
+            - name: LANG
+              value: {{ .Values.wireguard.env.lang | default "en" | quote }}
+            - name: WG_HOST
+              value: {{ .Values.wireguard.env.wgHost | default "vpn.hfischer.org" | quote }}
+            - name: WG_PORT
+              value: {{ $wgPort | quote }}
+            - name: WG_DEFAULT_ADDRESS
+              value: {{ .Values.wireguard.env.wgDefaultAddress | default "10.10.0.x" | quote }}
+            - name: WG_DEFAULT_DNS
+              value: {{ .Values.wireguard.env.wgDefaultDns | default "192.168.100.1" | quote }}
+            - name: WG_ALLOWED_IPS
+              value: {{ .Values.wireguard.env.wgAllowedIps | default "192.168.100.0/24, 10.10.0.0/24" | quote }}
+            - name: WG_PERSISTENT_KEEPALIVE
+              value: {{ .Values.wireguard.env.wgPersistentKeepalive | default "25" | quote }}
+            - name: WG_MTU
+              value: {{ .Values.wireguard.env.wgMtu | default "1420" | quote }}
+            - name: PORT
+              value: {{ .Values.wireguard.env.uiPort | default "51821" | quote }}
+            - name: WG_POST_UP
+              value: {{ $postUp | quote }}
+            - name: WG_POST_DOWN
+              value: {{ $postDown | quote }}
+            {{- if .Values.wireguard.externalSecret.enabled }}
+            - name: PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: wireguard-secrets
+                  key: PASSWORD_HASH
+                  optional: false
+            {{- end }}
+          ports:
+            - name: wireguard
+              containerPort: 51820
+              protocol: UDP
+            - name: http-ui
+              containerPort: 51821
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.wireguard.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/wireguard
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http-ui
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http-ui
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ .Values.wireguard.app.dataPvc | default "wireguard-data-pvc" }}

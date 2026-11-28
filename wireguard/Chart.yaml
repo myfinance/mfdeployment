@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wireguard
+description: A Helm chart for WireGuard VPN (wg-easy) deployment
+type: application
+version: 1.0.0
+appVersion: "14"

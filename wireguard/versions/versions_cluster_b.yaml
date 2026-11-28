@@ -1,0 +1,2 @@
+wireguard:
+  image: ghcr.io/wg-easy/wg-easy:14

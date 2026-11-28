@@ -1,0 +1,38 @@
+# Default values for wireguard chart.
+wireguard:
+  replicaCount: 1
+  app:
+    name: wireguard
+    dataPvc: wireguard-data-pvc
+  loadBalancerIp: "192.168.100.39"
+  externalSecret:
+    enabled: true
+    secretStoreName: openbao-backend
+    vaultKey: "apps/wireguard"
+  persistence:
+    createPvc: true
+    storageClassName: longhorn-ssd
+    size: 1Gi
+  ingress:
+    enabled: true
+  allowedTargets:
+    dnsIp: "192.168.100.1"
+    traefikIp: "192.168.100.30"
+    minecraftIp: "192.168.100.33"
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+  env:
+    lang: "en"
+    wgHost: "vpn.hfischer.org"
+    wgPort: "51820"
+    wgDefaultAddress: "10.10.0.x"
+    wgDefaultDns: "192.168.100.1"
+    wgAllowedIps: "192.168.100.0/24, 10.10.0.0/24"
+    wgPersistentKeepalive: "25"
+    wgMtu: "1420"
+    uiPort: "51821"
