@@ -8,7 +8,6 @@ metadata:
     metallb.universe.tf/loadBalancerIPs: {{ .Values.wireguard.loadBalancerIp | quote }}
 spec:
   type: LoadBalancer
-  loadBalancerIP: {{ .Values.wireguard.loadBalancerIp | quote }}
   selector:
     app: {{ .Values.wireguard.app.name }}
   ports:
