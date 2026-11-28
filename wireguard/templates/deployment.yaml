@@ -2,14 +2,14 @@
 {{- $traefikIp := .Values.wireguard.allowedTargets.traefikIp | default "192.168.100.30" -}}
 {{- $minecraftIp := .Values.wireguard.allowedTargets.minecraftIp | default "" -}}
 {{- $wgPort := .Values.wireguard.env.wgPort | default "51820" -}}
-{{- $postUp := printf "iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables -A INPUT -p udp --dport %s -j ACCEPT; iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables -A FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
-{{- $postDown := printf "iptables -t nat -D POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables -D INPUT -p udp --dport %s -j ACCEPT; iptables -D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables -D FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
+{{- $postUp := printf "iptables-nft -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables-nft -A INPUT -p udp --dport %s -j ACCEPT; iptables-nft -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables-nft -A FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables-nft -A FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables-nft -A FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
+{{- $postDown := printf "iptables-nft -t nat -D POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE; iptables-nft -D INPUT -p udp --dport %s -j ACCEPT; iptables-nft -D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; iptables-nft -D FORWARD -i wg0 -d %s -p udp --dport 53 -j ACCEPT; iptables-nft -D FORWARD -i wg0 -d %s -p tcp --dport 53 -j ACCEPT; iptables-nft -D FORWARD -i wg0 -d %s -p tcp --dport 443 -j ACCEPT;" $wgPort $dnsIp $dnsIp $traefikIp -}}
 {{- if $minecraftIp -}}
-  {{- $postUp = printf "%s iptables -A FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postUp $minecraftIp -}}
-  {{- $postDown = printf "%s iptables -D FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postDown $minecraftIp -}}
+  {{- $postUp = printf "%s iptables-nft -A FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postUp $minecraftIp -}}
+  {{- $postDown = printf "%s iptables-nft -D FORWARD -i wg0 -d %s -p tcp --dport 25565 -j ACCEPT;" $postDown $minecraftIp -}}
 {{- end -}}
-{{- $postUp = printf "%s iptables -A FORWARD -i wg0 -j DROP;" $postUp -}}
-{{- $postDown = printf "%s iptables -D FORWARD -i wg0 -j DROP;" $postDown -}}
+{{- $postUp = printf "%s iptables-nft -A FORWARD -i wg0 -j DROP;" $postUp -}}
+{{- $postDown = printf "%s iptables-nft -D FORWARD -i wg0 -j DROP;" $postDown -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
