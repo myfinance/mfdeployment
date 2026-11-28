@@ -8,5 +8,7 @@ wireguard:
     traefikIp: "192.168.100.40"
     minecraftIp: ""
   persistence:
+    createPvc: true
     storageClassName: longhorn-ssd
     size: 1Gi
+    volumeName: dr-wireguard-data-pvc
