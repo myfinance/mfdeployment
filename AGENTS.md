@@ -32,10 +32,12 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 
 ## Validation & Testing
 - Currently **no CI/CD pipeline or automated tests** in this repo.
-- Validate chart changes locally before pushing:
+- `helm` is **not installed locally** on the MacBook — run it via Docker on OrbStack (`alpine/helm`) before pushing:
   ```bash
-  helm lint <chart> -f <chart>/values.yaml -f <chart>/env/values_cluster_a.yaml -f <chart>/versions/versions_cluster_a.yaml
-  helm template <chart> <chart> -f <chart>/values.yaml -f <chart>/env/values_cluster_a.yaml -f <chart>/versions/versions_cluster_a.yaml > /dev/null
+  docker run --rm -v "$(pwd):/apps" -w /apps alpine/helm lint <chart> \
+    -f <chart>/values.yaml -f <chart>/env/values_cluster_a.yaml -f <chart>/versions/versions_cluster_a.yaml
+  docker run --rm -v "$(pwd):/apps" -w /apps alpine/helm template <chart> <chart> \
+    -f <chart>/values.yaml -f <chart>/env/values_cluster_a.yaml -f <chart>/versions/versions_cluster_a.yaml > /dev/null
   ```
   (For `myfinance`, use `values_cluster_a_test.yaml` / `versions_cluster_a_test.yaml` or `_prod.yaml`.)
 
