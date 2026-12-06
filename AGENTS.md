@@ -7,7 +7,7 @@ GitOps Helm chart repository (active branch: `dev`) continuously synced by ArgoC
 Every top-level directory is a standalone Helm chart synced by ArgoCD (`automated: { prune: true, selfHeal: true }`) with 3 layered value files:
 1. `values.yaml` — Chart defaults
 2. `env/values_<cluster_name>[_<env>].yaml` — Cluster/environment config (`cluster_a` / `cluster_b`; `myfinance` adds `_prod` / `_test`)
-3. `versions/versions_<cluster_name>[_<env>].yaml` — Image tags (updated automatically by Tekton for `test`; promoted manually for `prod`)
+3. `versions/versions_<cluster_name>[_<env>].yaml` — Image tags (updated automatically by Tekton for `test`; **`myfinance-prod`** uses a single shared `myfinance/versions/versions_prod.yaml` across Cluster A & B so prod versions never drift)
 
 ## Helm Charts (13)
 | Chart | Target Namespace | Contents |
