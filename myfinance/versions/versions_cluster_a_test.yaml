@@ -19,4 +19,4 @@ mffrontend:
 mflogstream:
   imageversion: 0.24.0-alpha--1f227a80e06323e2469fe273e6879f8828470a22
 mfsecuritymetrics:
-  imageversion: 0.24.0-alpha--679729c3b6235edf8b0678a82ba3658866f6ad82
+  imageversion: 0.24.0-alpha--5c83590465a0dd26d75a17112956f8fcfefaa9fb
