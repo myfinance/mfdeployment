@@ -15,7 +15,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 | `myfinance/` | `mftest` (`myfinance-test`), `mfprod` (`myfinance-prod`) | `mffrontend`, `mfcomposite`, `mflogstream`, `mfinstruments`, `mftransactions`, `mfmarketdata`, `mfvaluation`, `mfsecuritymetrics`, `mfshell` (4 jobs), `mfmongo` (+ dump), `mfrabbitmq`, `external-secret`, Traefik `IngressRoute` (prod) / `Ingress` (test) |
 | `keycloak/` | `keycloak` | Keycloak IAM deployment, PVC, service, external-secret |
 | `openbao/` | `openbao` | OpenBao secret store, PVC, RBAC, ingress |
-| `external-secrets/` | `external-secrets` | `ClusterSecretStore` (OpenBao) & `longhorn-external-secret` |
+| `external-secrets/` | `external-secrets` | `ClusterSecretStore` (OpenBao), `longhorn-external-secret`, & `tekton-external-secret` (`SONAR_TOKEN` merged into `mfpipeline/tekton-pipeline-secrets`) |
 | `metallb/` | `metallb` | `IPAddressPool` & `L2Advertisement` (Cluster A `.30`/`.39`, Cluster B `.40`/`.49`) |
 | `minio/` | `minio-system` | MinIO object storage (Longhorn backups), bucket job |
 | `backup/` | `default` | Automated backup CronJobs (DB, Kopia + UI, Synology, Google Drive) |
