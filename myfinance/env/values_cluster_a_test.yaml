@@ -11,6 +11,9 @@ mfrabbitmq:
 mfshell:
   enabled: false
 
+mfmarketdata:
+  mockEnabled: true
+
 mfmongo:
   db_pw: vulkan
   backupenabled: false

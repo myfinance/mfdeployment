@@ -42,4 +42,30 @@ spec:
             - name: "spring.rabbitmq.port"
               value: "{{ .Values.mfrabbitmq.port }}"
             - name: "server.port"
-              value: "{{ .Values.mfmarketdata.mf_http_port }}"              
+              value: "{{ .Values.mfmarketdata.mf_http_port }}"
+            - name: "marketdata.polygon.api-key"
+              {{- if and .Values.mfmongo.externalSecret .Values.mfmongo.externalSecret.enabled }}
+              valueFrom:
+                secretKeyRef:
+                  name: myfinance-secrets
+                  key: POLYGON_API_KEY
+                  optional: true
+              {{- else }}
+              value: ""
+              {{- end }}
+            - name: "marketdata.alphavantage.api-key"
+              {{- if and .Values.mfmongo.externalSecret .Values.mfmongo.externalSecret.enabled }}
+              valueFrom:
+                secretKeyRef:
+                  name: myfinance-secrets
+                  key: ALPHAVANTAGE_API_KEY
+                  optional: true
+              {{- else }}
+              value: ""
+              {{- end }}
+            {{- if .Values.mfmarketdata.mockEnabled }}
+            - name: "marketdata.mock.enabled"
+              value: "true"
+            - name: "marketdata.alphavantage.retry-delay-ms"
+              value: "0"
+            {{- end }}
