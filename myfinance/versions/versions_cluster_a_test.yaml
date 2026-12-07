@@ -11,7 +11,7 @@ mftransactions:
 mfvaluation:
   imageversion: 0.24.0-alpha--d254687a645d79bc2f009c1a7400e7c1ae987082
 mfmarketdata:
-  imageversion: 0.24.0-alpha--ac6f91f61886367ff827c222ab5b1e4e83243efe
+  imageversion: 0.24.0-alpha--4500c91a1bfae10491c0e4f60b2cabb4704502c7
 mfshell:
   imageversion: 0.24.0-alpha--8412ed8b95aacde7eab612cca33affda58016896
 mffrontend:
