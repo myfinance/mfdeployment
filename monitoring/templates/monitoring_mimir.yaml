@@ -69,6 +69,15 @@ data:
     usage_stats:
       enabled: false
 
+    activity_tracker:
+      filepath: /data/metrics-activity.log
+
+    alertmanager:
+      data_dir: /data/alertmanager
+
+    ruler:
+      rule_path: /data/ruler
+
 ---
 
 apiVersion: v1

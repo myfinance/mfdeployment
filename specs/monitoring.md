@@ -19,7 +19,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
 - **Given** Mimir replaces the legacy standalone Prometheus deployment,
 - **When** telemetry is ingested,
 - **Then**:
-  1. **Mimir** runs as a SingleBinary `StatefulSet` (`multitenancy_enabled: false`, port `9009`) storing TSDB blocks in MinIO (`mimir-blocks`) with a `5Gi` `longhorn-ssd` PVC for local WAL/compactor cache and `30d` retention (`compactor_blocks_retention_period`).
+  1. **Mimir** runs as a SingleBinary `StatefulSet` (`multitenancy_enabled: false`, port `9009`, non-root UID `10001`) storing TSDB blocks in MinIO (`mimir-blocks`) with a `5Gi` `longhorn-ssd` PVC mounted at `/data` (including `activity_tracker.filepath`, `alertmanager.data_dir`, and `ruler.rule_path`) and `30d` retention (`compactor_blocks_retention_period`).
   2. **Loki** runs as a SingleBinary `StatefulSet` (`auth_enabled: false`, port `3100`) storing TSDB v13 chunks/indices in MinIO (`loki-chunks`) with a `5Gi` `longhorn-ssd` PVC and `720h` (30d) retention.
   3. Both workloads define `resources.requests` and `resources.limits` sized for Raspberry Pi 5 (16 GB) nodes (`mimir`: `384Mi`–`1536Mi`; `loki`: `192Mi`–`640Mi`).
 
