@@ -30,7 +30,7 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "100 - (avg by(node) (irate(node_cpu_seconds_total{mode=\"idle\", node=~\"$node\"}[5m])) * 100)",
               "legendFormat": "{{ "{{" }}node{{ "}}" }}",
               "refId": "A"
@@ -52,7 +52,7 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "100 * (1 - (node_memory_MemAvailable_bytes{node=~\"$node\"} / node_memory_MemTotal_bytes{node=~\"$node\"}))",
               "legendFormat": "{{ "{{" }}node{{ "}}" }}",
               "refId": "A"
@@ -74,7 +74,7 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "100 * (1 - (node_filesystem_free_bytes{mountpoint=\"/\", node=~\"$node\"} / node_filesystem_size_bytes{mountpoint=\"/\", node=~\"$node\"}))",
               "legendFormat": "{{ "{{" }}node{{ "}}" }} - /",
               "refId": "A"
@@ -96,13 +96,13 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (node) (irate(node_network_receive_bytes_total{device!~\"lo|docker.*|calico.*|flannel.*|veth.*\", node=~\"$node\"}[5m]))",
               "legendFormat": "{{ "{{" }}node{{ "}}" }} - Rx",
               "refId": "A"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "-sum by (node) (irate(node_network_transmit_bytes_total{device!~\"lo|docker.*|calico.*|flannel.*|veth.*\", node=~\"$node\"}[5m]))",
               "legendFormat": "{{ "{{" }}node{{ "}}" }} - Tx",
               "refId": "B"
@@ -122,7 +122,7 @@ data:
           "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "max by (node) (node_hwmon_temp_celsius{node=~\"$node\"})",
               "legendFormat": "{{ "{{" }}node{{ "}}" }}",
               "refId": "A"
@@ -151,7 +151,7 @@ data:
       "templating": {
         "list": [
           {
-            "datasource": { "type": "prometheus", "uid": "Prometheus" },
+            "datasource": { "type": "prometheus", "uid": "mimir" },
             "definition": "label_values(node_uname_info, node)",
             "includeAll": true,
             "multi": false,
@@ -181,7 +181,7 @@ data:
           "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum(container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", image!=\"\"})",
               "refId": "A"
             }
@@ -195,7 +195,7 @@ data:
           "gridPos": { "h": 4, "w": 8, "x": 8, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\", container!=\"\", image!=\"\"}[5m]))",
               "refId": "A"
             }
@@ -209,7 +209,7 @@ data:
           "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "count(kube_pod_status_phase{namespace=~\"$namespace\", phase=\"Running\"} == 1)",
               "refId": "A"
             }
@@ -223,21 +223,21 @@ data:
           "gridPos": { "h": 12, "w": 24, "x": 0, "y": 4 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", image!=\"\"})",
               "format": "table",
               "instant": true,
               "refId": "RAM"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\", container!=\"\", image!=\"\"}[5m])) * 1000",
               "format": "table",
               "instant": true,
               "refId": "CPU"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (namespace, pod) (kube_pod_container_resource_limits{namespace=~\"$namespace\", resource=\"memory\"})",
               "format": "table",
               "instant": true,
@@ -288,7 +288,7 @@ data:
           "gridPos": { "h": 9, "w": 12, "x": 0, "y": 16 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (namespace) (container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", image!=\"\"})",
               "legendFormat": "{{ "{{" }}namespace{{ "}}" }}",
               "refId": "A"
@@ -308,7 +308,7 @@ data:
           "gridPos": { "h": 9, "w": 12, "x": 12, "y": 16 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\", container!=\"\", image!=\"\"}[5m]))",
               "legendFormat": "{{ "{{" }}namespace{{ "}}" }}",
               "refId": "A"
@@ -328,7 +328,7 @@ data:
           "gridPos": { "h": 9, "w": 24, "x": 0, "y": 25 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "topk(15, sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", image!=\"\"}))",
               "legendFormat": "{{ "{{" }}namespace{{ "}}" }}/{{ "{{" }}pod{{ "}}" }}",
               "refId": "A"
@@ -349,7 +349,7 @@ data:
       "templating": {
         "list": [
           {
-            "datasource": { "type": "prometheus", "uid": "Prometheus" },
+            "datasource": { "type": "prometheus", "uid": "mimir" },
             "definition": "label_values(kube_pod_info, namespace)",
             "includeAll": true,
             "multi": true,
@@ -379,7 +379,7 @@ data:
           "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum(kube_job_status_failed) or vector(0)",
               "refId": "A"
             }
@@ -403,7 +403,7 @@ data:
           "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum(kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) or vector(0)",
               "refId": "A"
             }
@@ -427,7 +427,7 @@ data:
           "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "sum(kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}) or vector(0)",
               "refId": "A"
             }
@@ -451,7 +451,7 @@ data:
           "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "count(kube_pod_status_ready{condition=\"false\"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase=\"Succeeded\"} == 1) or vector(0)",
               "refId": "A"
             }
@@ -475,7 +475,7 @@ data:
           "gridPos": { "h": 10, "w": 12, "x": 0, "y": 4 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "100 * (1 - (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes))",
               "legendFormat": "{{ "{{" }}namespace{{ "}}" }}/{{ "{{" }}persistentvolumeclaim{{ "}}" }}",
               "instant": true,
@@ -505,14 +505,14 @@ data:
           "gridPos": { "h": 10, "w": 12, "x": 12, "y": 4 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "(kube_pod_status_ready{condition=\"false\"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase=\"Succeeded\"} == 1)",
               "format": "table",
               "instant": true,
               "refId": "NotReady"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "kube_pod_container_status_restarts_total > 0",
               "format": "table",
               "instant": true,
@@ -533,14 +533,14 @@ data:
           "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
           "targets": [
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "kube_job_status_failed > 0",
               "format": "table",
               "instant": true,
               "refId": "Failed"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "Prometheus" },
+              "datasource": { "type": "prometheus", "uid": "mimir" },
               "expr": "kube_cronjob_status_last_successful_time",
               "format": "table",
               "instant": true,

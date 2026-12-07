@@ -76,7 +76,7 @@ data:
                 relativeTimeRange:
                   from: 600
                   to: 0
-                datasourceUid: Prometheus
+                datasourceUid: mimir
                 model:
                   expr: kube_job_status_failed > 0
                   instant: true
@@ -108,7 +108,7 @@ data:
                 relativeTimeRange:
                   from: 600
                   to: 0
-                datasourceUid: Prometheus
+                datasourceUid: mimir
                 model:
                   expr: 100 * (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes)
                   instant: true
@@ -145,7 +145,7 @@ data:
                 relativeTimeRange:
                   from: 600
                   to: 0
-                datasourceUid: Prometheus
+                datasourceUid: mimir
                 model:
                   expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
                   instant: true
@@ -177,7 +177,7 @@ data:
                 relativeTimeRange:
                   from: 600
                   to: 0
-                datasourceUid: Prometheus
+                datasourceUid: mimir
                 model:
                   expr: kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1
                   instant: true
@@ -209,7 +209,7 @@ data:
                 relativeTimeRange:
                   from: 600
                   to: 0
-                datasourceUid: Prometheus
+                datasourceUid: mimir
                 model:
                   expr: kube_pod_status_ready{condition="false"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1
                   instant: true

@@ -31,7 +31,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
   2. `alloy-logs` discovers pods local to its `NODE_NAME` (`spec.nodeName`), tails container logs via `loki.source.kubernetes` labeled with `namespace`, `pod`, `container`, `node`, and `app`, and pushes them to Loki.
 
 ### REQ-MON-04: Grafana Unified Alerting & Dual-Channel Routing (Slack + IONOS SMTP)
-- **Given** Grafana (`grafana.<master_ip>.nip.io`, `512Mi` memory limit) is provisioned with Mimir (`uid: Prometheus`, default) and Loki (`uid: Loki`) datasources,
+- **Given** Grafana (`grafana.<master_ip>.nip.io`, `512Mi` memory limit) deletes any stale `Prometheus` datasource (`deleteDatasources`) and is provisioned with Mimir (`uid: mimir`, default) and Loki (`uid: Loki`) datasources,
 - **When** alert rules in folder `Homelab Alerts` evaluate every `1m`,
 - **Then**:
   1. Grafana configures IONOS SMTP (`smtp.ionos.de:587`, `MandatoryStartTLS`, basic auth from `monitoring-alerting-creds`) and Slack Webhook (`SLACK_WEBHOOK_URL`).

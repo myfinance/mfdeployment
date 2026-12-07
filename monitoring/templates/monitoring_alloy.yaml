@@ -232,10 +232,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 256Mi
             limits:
               cpu: 500m
-              memory: 384Mi
+              memory: 768Mi
           volumeMounts:
             - name: config
               mountPath: /etc/alloy

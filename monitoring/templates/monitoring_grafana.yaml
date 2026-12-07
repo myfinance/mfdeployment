@@ -8,9 +8,12 @@ metadata:
 data:
   datasources.yaml: |
     apiVersion: 1
+    deleteDatasources:
+      - name: Prometheus
+        orgId: 1
     datasources:
       - name: Mimir
-        uid: Prometheus
+        uid: mimir
         type: prometheus
         access: proxy
         url: http://mimir:9009/prometheus
