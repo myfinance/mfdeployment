@@ -9,7 +9,7 @@ Deployment of the full MyFinance stack (`mffrontend`, `mfcomposite`, `mflogstrea
 - **Given** ArgoCD syncs `myfinance-prod` or `myfinance-test`
 - **Then**:
   - `myfinance-prod` merges `values.yaml` → `env/values_<cluster>_prod.yaml` → **shared** `versions/versions_prod.yaml` so Cluster A and Cluster B always run identical prod image tags.
-  - `myfinance-test` merges `values.yaml` → `env/values_<cluster>_test.yaml` → `versions/versions_<cluster>_test.yaml` (updated automatically by Tekton). Cluster A test enables `mfmarketdata.mockEnabled: true` (`marketdata.mock.enabled=true`, `retry-delay-ms=0`) to mock Alpha Vantage imports for UAT.
+  - `myfinance-test` merges `values.yaml` → `env/values_<cluster>_test.yaml` → **shared** `versions/versions_test.yaml` (updated automatically by Tekton so Cluster A & B test stay in sync). Cluster A test enables `mfmarketdata.mockEnabled: true` (`marketdata.mock.enabled=true`, `retry-delay-ms=0`) to mock Alpha Vantage imports for UAT.
   - Cluster B prod runs in DR standby (`replicaCount: 0`, `mfshell.enabled: false`, `mfmongo.backupenabled: false`, `mfmongo.volumeName: dr-prod-mfmongopvc`).
 
 ### REQ-MFD-02: Traefik Routing & Split-Horizon OIDC
