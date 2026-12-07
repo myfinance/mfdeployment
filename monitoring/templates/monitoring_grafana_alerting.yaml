@@ -1,0 +1,267 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alerting
+  labels:
+    app: grafana
+data:
+  contact-points.yaml: |
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: slack-primary
+        receivers:
+          - uid: slack_primary_rx
+            type: slack
+            settings:
+              url: ${SLACK_WEBHOOK_URL}
+              title: '{{ "{{" }} template "slack.default.title" . {{ "}}" }}'
+              text: '{{ "{{" }} template "slack.default.text" . {{ "}}" }}'
+            disableResolveMessage: false
+      - orgId: 1
+        name: email-backup
+        receivers:
+          - uid: email_backup_rx
+            type: email
+            settings:
+              addresses: ${ALERT_EMAIL_TO}
+              singleEmail: true
+            disableResolveMessage: false
+      - orgId: 1
+        name: slack-and-email
+        receivers:
+          - uid: slack_crit_rx
+            type: slack
+            settings:
+              url: ${SLACK_WEBHOOK_URL}
+              title: '{{ "{{" }} template "slack.default.title" . {{ "}}" }}'
+              text: '{{ "{{" }} template "slack.default.text" . {{ "}}" }}'
+            disableResolveMessage: false
+          - uid: email_crit_rx
+            type: email
+            settings:
+              addresses: ${ALERT_EMAIL_TO}
+              singleEmail: true
+            disableResolveMessage: false
+
+  policies.yaml: |
+    apiVersion: 1
+    policies:
+      - orgId: 1
+        receiver: slack-primary
+        group_by: ['alertname', 'namespace']
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+        routes:
+          - receiver: slack-and-email
+            object_matchers:
+              - ['severity', '=', 'critical']
+            continue: false
+
+  alert-rules.yaml: |
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: homelab-critical
+        folder: Homelab Alerts
+        interval: 1m
+        rules:
+          - uid: backup-job-failed
+            title: Backup or Batch Job Failed
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: Prometheus
+                model:
+                  expr: kube_job_status_failed > 0
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
+            for: 1m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Job {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.job_name {{ "}}" }} failed'
+              description: 'A Kubernetes Job or CronJob has failed in namespace {{ "{{" }} $labels.namespace {{ "}}" }}.'
+
+          - uid: pvc-disk-exhaustion
+            title: PVC Disk Space Exhaustion (< 15% free)
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: Prometheus
+                model:
+                  expr: 100 * (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes)
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params: [15]
+                  refId: C
+            for: 5m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: 'PVC {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.persistentvolumeclaim {{ "}}" }} is running out of disk space'
+              description: 'Less than 15% free space remaining on PVC {{ "{{" }} $labels.persistentvolumeclaim {{ "}}" }}.'
+
+      - orgId: 1
+        name: homelab-containers-and-logs
+        folder: Homelab Alerts
+        interval: 1m
+        rules:
+          - uid: container-oomkilled
+            title: Container OOMKilled
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: Prometheus
+                model:
+                  expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
+            for: 1m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Container {{ "{{" }} $labels.container {{ "}}" }} in {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} was OOMKilled'
+              description: 'Container was terminated due to Out Of Memory (OOMKilled).'
+
+          - uid: pod-crashloopbackoff
+            title: Pod CrashLoopBackOff
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: Prometheus
+                model:
+                  expr: kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
+            for: 2m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Pod {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} is in CrashLoopBackOff'
+              description: 'Container {{ "{{" }} $labels.container {{ "}}" }} is repeatedly crashing.'
+
+          - uid: pod-stuck-not-ready
+            title: Pod Stuck Not Ready
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: Prometheus
+                model:
+                  expr: kube_pod_status_ready{condition="false"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
+            for: 5m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Pod {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} is Not Ready for >5m'
+              description: 'Pod has remained in a NotReady state for over 5 minutes.'
+
+          - uid: myfinance-log-errors
+            title: MyFinance Prod Log Error Spike
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                datasourceUid: Loki
+                model:
+                  expr: sum by (app) (count_over_time({namespace="mfprod"} |= "ERROR" [5m]))
+                  queryType: instant
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [5]
+                  refId: C
+            for: 1m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: warning
+            annotations:
+              summary: 'MyFinance service {{ "{{" }} $labels.app {{ "}}" }} logged >5 ERRORs in 5m'
+              description: 'Check the MyFinance Logs & Errors dashboard in Grafana.'
+{{- end }}

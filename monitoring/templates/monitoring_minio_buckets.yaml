@@ -1,0 +1,57 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: monitoring-minio-buckets
+  labels:
+    app: monitoring-minio-buckets
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: monitoring-minio-buckets
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: bucket-init
+          image: {{ .Values.monitoring.bucketInit.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: monitoring-minio-creds
+                  key: MINIO_ROOT_USER
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: monitoring-minio-creds
+                  key: MINIO_ROOT_PASSWORD
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              ENDPOINT="http://{{ .Values.monitoring.minio.endpoint }}"
+              BUCKETS="{{ .Values.monitoring.minio.mimirBlocksBucket }} {{ .Values.monitoring.minio.mimirRulerBucket }} {{ .Values.monitoring.minio.mimirAlertmanagerBucket }} {{ .Values.monitoring.minio.lokiChunksBucket }} {{ .Values.monitoring.minio.lokiRulerBucket }}"
+              echo "Waiting for MinIO at $ENDPOINT..."
+              until aws --endpoint-url "$ENDPOINT" s3 ls >/dev/null 2>&1; do
+                sleep 3
+              done
+              for bucket in $BUCKETS; do
+                if aws --endpoint-url "$ENDPOINT" s3api head-bucket --bucket "$bucket" 2>/dev/null; then
+                  echo "Bucket $bucket already exists."
+                else
+                  echo "Creating bucket $bucket..."
+                  aws --endpoint-url "$ENDPOINT" s3api create-bucket --bucket "$bucket"
+                fi
+              done
+              echo "All monitoring MinIO buckets are ready."
+{{- end }}

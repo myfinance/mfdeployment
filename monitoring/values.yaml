@@ -2,17 +2,38 @@
 # Declare variables to be passed into your templates.
 
 monitoring:
+  enabled: true
   persistence:
-    storageClassName: ""
-    prometheusSize: 5Gi
+    storageClassName: "longhorn-ssd"
     grafanaSize: 2Gi
-  prometheus:
-    name: prometheus
-    pvc: prometheus-pvc
-    retention: 24h
+    mimirSize: 5Gi
+    lokiSize: 5Gi
+  externalSecret:
+    enabled: true
+    secretStoreName: openbao-backend
+    minioVaultKey: "storage/minio"
+    alertingVaultKey: "apps/monitoring"
+  minio:
+    endpoint: "minio.minio-system.svc.cluster.local:9000"
+    mimirBlocksBucket: "mimir-blocks"
+    mimirRulerBucket: "mimir-ruler"
+    mimirAlertmanagerBucket: "mimir-alertmanager"
+    lokiChunksBucket: "loki-chunks"
+    lokiRulerBucket: "loki-ruler"
+  mimir:
+    name: mimir
+    pvc: mimir-pvc
+    retention: 30d
+  loki:
+    name: loki
+    pvc: loki-pvc
+    retention: 720h
   grafana:
     name: grafana
     pvc: grafana-pvc
     pw: admin
-
-
+    smtp:
+      enabled: true
+      host: "smtp.ionos.de:587"
+      startTlsPolicy: "MandatoryStartTLS"
+      fromName: "Homelab Grafana"

@@ -1,7 +1,15 @@
 monitoring:
   grafana:
-    image: grafana/grafana:11.0.0
+    image: grafana/grafana:11.4.0
   nodeexporter:
-    image: prom/node-exporter:v1.8.1
-  prometheus:
-    image: prom/prometheus:v2.52.0
+    image: prom/node-exporter:v1.8.2
+  mimir:
+    image: grafana/mimir:2.14.3
+  loki:
+    image: grafana/loki:3.3.2
+  alloy:
+    image: grafana/alloy:v1.5.1
+  kubeStateMetrics:
+    image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.14.0
+  bucketInit:
+    image: amazon/aws-cli:2.22.0

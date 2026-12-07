@@ -19,7 +19,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 | `metallb/` | `metallb` | `IPAddressPool` & `L2Advertisement` (Cluster A `.30`/`.39`, Cluster B `.40`/`.49`) |
 | `minio/` | `minio-system` | MinIO object storage (Longhorn backups), bucket job |
 | `backup/` | `default` | Automated backup CronJobs (DB, Kopia + UI, Synology, Google Drive) |
-| `monitoring/` | `monitoring` | Prometheus, Grafana, Node Exporter |
+| `monitoring/` | `monitoring` | Mimir, Loki (MinIO S3), Grafana Alloy, `kube-state-metrics`, Node Exporter, Grafana (Unified Alerting: Slack + IONOS SMTP, 4 dashboards) |
 | `nextcloud/` | `nextcloud` | Nextcloud + `setup-configmap.yaml` (OIDC group folder mapping; mounted via `subPath` — requires pod restart after sync) |
 | `immich/` | `immich` | Immich server, ML, Postgres, Redis |
 | `paperless/` | `paperless` | Paperless-ngx, Postgres, Redis |
@@ -42,5 +42,5 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
   (For `myfinance`, use `values_cluster_a_test.yaml` / `versions_cluster_a_test.yaml` or `_prod.yaml`.)
 
 ## Specs & Maintenance
-- **Living Specifications:** See [specs/README.md](./specs/README.md) ([myfinance-chart.md](./specs/myfinance-chart.md), [secrets-and-backups.md](./specs/secrets-and-backups.md), [homelab-charts.md](./specs/homelab-charts.md)).
+- **Living Specifications:** See [specs/README.md](./specs/README.md) ([myfinance-chart.md](./specs/myfinance-chart.md), [secrets-and-backups.md](./specs/secrets-and-backups.md), [homelab-charts.md](./specs/homelab-charts.md), [monitoring.md](./specs/monitoring.md)).
 - See `myfinance/README.md` for MyFinance routing and OIDC details. Update `specs/*.md` and this `AGENTS.md` whenever charts, namespaces, or value-layer conventions change.
