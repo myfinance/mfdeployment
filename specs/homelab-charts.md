@@ -20,7 +20,7 @@ Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vau
 
 ### REQ-HL-04: Platform Infrastructure (`metallb/`, `minio/`, `monitoring/`, `keycloak/`, `immich/`, `paperless/`)
 - **`metallb`:** Two `IPAddressPool`s (`sync-wave: "1"`): `ingress-pool` (`autoAssign: false`, `.30/32` A / `.40/32` B) and `default-pool` (`autoAssign: true`, `.31-.39` A / `.41-.49` B) + `L2Advertisement`.
-- **`minio`:** Distinct per-cluster roles — Cluster A (`1200Gi`) holds `kopia-backups`; Cluster B (`600Gi`) holds `longhorn-backups`. Default bucket init Job (`bucket-job.yaml`) uses `amazon/aws-cli` (`s3api`).
+- **`minio`:** Distinct per-cluster roles — Cluster A (`1200Gi`) holds `kopia-backups`; Cluster B (`600Gi`) holds `longhorn-backups`. Default bucket init Job (`bucket-job.yaml`) uses `amazon/aws-cli` (`s3api`) with `before-hook-creation,hook-succeeded`.
 - **`monitoring`:** See dedicated spec [monitoring.md](./monitoring.md) (Mimir + Loki on MinIO, Grafana Alloy, `kube-state-metrics`, Unified Alerting via Slack + IONOS SMTP, 4 dashboards).
 - **`keycloak`:** `keycloak.hfischer.org`, `port_ext: 30124`, internal `keycloak.keycloak:8080`.
 - **`immich` (`pics.hfischer.org`, `500Gi` + `10Gi` DB)** and **`paperless` (`dms.hfischer.org`, `5Gi` × 3 PVCs)**: Server + Postgres + Redis.
