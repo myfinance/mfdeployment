@@ -18,21 +18,38 @@ spec:
     spec:
       restartPolicy: OnFailure
       containers:
-        - name: mc
+        - name: bucket-init
           image: {{ .Values.minio.mcImage }}
           imagePullPolicy: IfNotPresent
-          envFrom:
-            - secretRef:
-                name: minio-creds
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: minio-creds
+                  key: MINIO_ROOT_USER
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: minio-creds
+                  key: MINIO_ROOT_PASSWORD
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
           command:
             - /bin/sh
             - -c
             - |
-              echo "Waiting for MinIO service..."
-              until /usr/bin/mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; do
-                sleep 2
+              set -e
+              ENDPOINT="http://minio:9000"
+              BUCKET="{{ .Values.minio.defaultBucket }}"
+              echo "Waiting for MinIO at $ENDPOINT..."
+              until aws --endpoint-url "$ENDPOINT" s3 ls >/dev/null 2>&1; do
+                sleep 3
               done
-              echo "Creating bucket {{ .Values.minio.defaultBucket }} if it does not exist..."
-              /usr/bin/mc mb --ignore-existing local/{{ .Values.minio.defaultBucket }}
-              echo "Bucket {{ .Values.minio.defaultBucket }} is ready."
+              if aws --endpoint-url "$ENDPOINT" s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+                echo "Bucket $BUCKET already exists."
+              else
+                echo "Creating bucket $BUCKET..."
+                aws --endpoint-url "$ENDPOINT" s3api create-bucket --bucket "$BUCKET"
+              fi
+              echo "Bucket $BUCKET is ready."
 {{- end }}

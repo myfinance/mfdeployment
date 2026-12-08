@@ -36,12 +36,12 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
 - **Then**:
   1. Grafana configures IONOS SMTP (`smtp.ionos.de:587`, `MandatoryStartTLS`, basic auth from `monitoring-alerting-creds`) and Slack Webhook (`SLACK_WEBHOOK_URL`).
   2. **Critical alerts** route to **both Slack and Email** (`slack-and-email`):
-     - `Backup or Batch Job Failed`: `kube_job_status_failed > 0` for `1m`
+     - `Backup or Batch Job Failed`: `(kube_job_status_failed > 0) and on(namespace, job_name) ((time() - kube_job_status_start_time) < 86400)` for `1m` (scoped to failures within the last 24h so old `failedJobsHistoryLimit` objects do not alert indefinitely)
      - `PVC Disk Space Exhaustion (< 15% free)`: `100 * (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) < 15` for `5m`
   3. **Warning alerts** route to **Slack** (`slack-primary`):
      - `Container OOMKilled`: `kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1` for `1m`
      - `Pod CrashLoopBackOff`: `kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1` for `2m`
-     - `Pod Stuck Not Ready`: `kube_pod_status_ready{condition="false"} == 1` (excluding `Succeeded` pods) for `5m`
+     - `Pod Stuck Not Ready`: `kube_pod_status_ready{condition="false"} == 1` (excluding `Succeeded` and `Failed` Job/Tekton pods) for `5m`
      - `MyFinance Prod Log Error Spike`: Loki `sum by (app) (count_over_time({namespace="mfprod"} |= "ERROR" [5m])) > 5` for `1m`
 
 ### REQ-MON-05: Provisioned Dashboards
