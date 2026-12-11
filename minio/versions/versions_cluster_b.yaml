@@ -1,3 +1,3 @@
 minio:
-  image: quay.io/minio/minio:RELEASE.2024-08-03T04-33-23Z
+  image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
   mcImage: amazon/aws-cli:2.22.0
