@@ -15,8 +15,14 @@ Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vau
 - Maps Keycloak `home` groups via `sha256("1_0_" + group)` to 6 group folders (`familyshare`, `data`, `backup`, `doerteholgershare`, `jonasshare`, `paulshare`).
 
 ### REQ-HL-03: Zero-Trust Network Isolation (`vaultwarden/`, `wireguard/`)
-- **`vaultwarden` (`pass.hfischer.org`, `signupsAllowed: false`):** Traefik `ipAllowList` (`192.168.0.0/16`, `10.10.0.0/24` WG VPN, k3s CIDRs) + `NetworkPolicy` (`default-deny-ingress`, allow TCP/80 only from `kube-system` and `app: vaultwarden-backup`). Built-in SQLite backup CronJob (`0 3 * * *`) → Nextcloud `backup/vaultwarden` (keeps 14).
-- **`wireguard` (`wg.<ip>.nip.io` LAN-only UI):** Static MetalLB LoadBalancer UDP/51820 (`192.168.100.39` A / `.49` B) + `NetworkPolicy` (`default-deny-ingress`, allow UDP/51820 all & TCP/51821 from `kube-system` only).
+- **`vaultwarden` (`pass.hfischer.org` HTTPS via Traefik `certResolver: default` + `pass.<ip>.nip.io` HTTP, `5Gi` `longhorn-ssd`):**
+  - Hardened env (`SIGNUPS_ALLOWED=false`, `INVITATIONS_ALLOWED=true`, `SHOW_PASSWORD_HINT=false`, `ROCKET_PORT=80`, `IP_HEADER=X-Forwarded-For`) with OpenBao `ExternalSecret` (`apps/vaultwarden` → `ADMIN_TOKEN`, `SMTP_PASSWORD`, `NC_PASSWORD`).
+  - Traefik `Middleware` `internal-only-allowlist` (`192.168.100.0/24` trusted LAN VLAN 1, `10.10.0.0/24` WG VPN, `10.42.0.0/16` & `10.43.0.0/16` k3s CIDRs, loopback, local IPv6 — excludes `VLAN 40` IoT & `VLAN 50` Guest) + `NetworkPolicy` (`default-deny-ingress` and `allow-traefik-and-backup` permitting TCP/80 only from `namespaceSelector: kube-system` and `podSelector: app=vaultwarden-backup`).
+  - Nightly `vaultwarden-backup` CronJob (`0 3 * * *`, `Forbid`, `podAffinity` to `app: vaultwarden`, read-only PVC mount): online `sqlite3 "file:/data/db.sqlite3?mode=ro" ".backup ..."` + `gzip` → Nextcloud WebDAV `backup/vaultwarden` (retains 14; disabled on Cluster B).
+- **`wireguard` (`ghcr.io/wg-easy/wg-easy:14`, `vpn.hfischer.org:51820`, `1Gi` `longhorn-ssd`):**
+  - Static MetalLB LoadBalancer UDP/51820 (`192.168.100.39` A / `.49` B), OpenBao `ExternalSecret` (`apps/wireguard` → `PASSWORD_HASH`), split-tunnel `WG_ALLOWED_IPS: "192.168.100.0/24, 10.10.0.0/24"`, DNS `192.168.100.1`, keepalive `25s`, MTU `1420` (for iOS/macOS On-Demand VPN).
+  - In-pod `iptables-nft` `WG_POST_UP` micro-segmentation (`FORWARD` chain on `wg0`): NAT-masquerades `10.10.0.0/24` and strictly restricts VPN clients to DNS (`192.168.100.1:53` TCP/UDP), Traefik HTTPS (`.30:443` A / `.40:443` B), and Minecraft (`.33:25565` on A), dropping all other LAN traffic (`-i wg0 -j DROP`).
+  - Admin Web UI (`TCP 51821`, `wg.<ip>.nip.io`) is restricted to LAN only (`internal-only-allowlist` excludes `10.10.0.0/24` VPN) + `NetworkPolicy` (`default-deny-ingress` and `allow-wireguard-and-traefik` permitting UDP/51820 and TCP/51821 from `kube-system` only).
 
 ### REQ-HL-04: Platform Infrastructure (`metallb/`, `minio/`, `monitoring/`, `keycloak/`, `immich/`, `paperless/`)
 - **`metallb`:** Two `IPAddressPool`s (`sync-wave: "1"`): `ingress-pool` (`autoAssign: false`, `.30/32` A / `.40/32` B) and `default-pool` (`autoAssign: true`, `.31-.39` A / `.41-.49` B) + `L2Advertisement`.
