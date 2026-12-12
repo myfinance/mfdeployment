@@ -16,6 +16,8 @@ spec:
     metadata:
       labels:
         app: openbao
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       serviceAccountName: openbao
       securityContext:
@@ -29,6 +31,13 @@ spec:
           env:
             - name: SKIP_CHOWN
               value: "true"
+            {{- if and .Values.openbao.staticSeal .Values.openbao.staticSeal.enabled }}
+            - name: STATIC_CURRENT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.openbao.staticSeal.secretName }}
+                  key: {{ .Values.openbao.staticSeal.secretKey }}
+            {{- end }}
           securityContext:
             capabilities:
               add:

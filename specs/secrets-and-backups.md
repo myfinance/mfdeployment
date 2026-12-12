@@ -6,7 +6,7 @@ Secret storage (`openbao/`), secret sync (`external-secrets/`), and 5-tier autom
 ## Requirements
 
 ### REQ-SEC-01: OpenBao & External Secrets Operator
-- `openbao` runs single-node Raft (`/openbao/file`, `1Gi` `longhorn-ssd` PVC, `ui: true`, `tls_disable: 1`, port `8200`, ingress `openbao.<master_ip>.nip.io`) with `ClusterRoleBinding: openbao-auth-delegator` for K8s TokenReview.
+- `openbao` runs single-node Raft (`/openbao/file`, `1Gi` `longhorn-ssd` PVC, `ui: true`, `tls_disable: 1`, port `8200`, ingress `openbao.<master_ip>.nip.io`) with `ClusterRoleBinding: openbao-auth-delegator` for K8s TokenReview and native `seal "static"` auto-unseal (`current_key_id: static-key-v1`, `env://STATIC_CURRENT_KEY` from `openbao/openbao-static-seal` Secret bootstrapped by `infrastructure/roles/argocd` via Semaphore).
 - On Cluster B, `openbao` stays in DR standby (`replicaCount: 0`, `volumeName: dr-openbao-pvc`) until promoted by `dr_switch.sh`.
 - `external-secrets` installs ESO CRDs and `ClusterSecretStore/openbao-backend` (`sync-wave: "1"`) pointing to `http://openbao.openbao.svc.cluster.local:8200` (KV `v2`, mount `secret`, K8s auth role `external-secrets`).
 - Cross-namespace ESO secrets: `longhorn-system/longhorn-backup-secret` (`storage/longhorn`) and `mfpipeline/tekton-sonar-token` (`creationPolicy: Merge` into `tekton-pipeline-secrets` from `apps/tekton`).

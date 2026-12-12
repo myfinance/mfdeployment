@@ -22,4 +22,11 @@ data:
 
     api_addr     = "http://openbao.openbao.svc.cluster.local:8200"
     cluster_addr = "http://127.0.0.1:8201"
+{{- if and .Values.openbao.staticSeal .Values.openbao.staticSeal.enabled }}
+
+    seal "static" {
+      current_key_id = "{{ .Values.openbao.staticSeal.keyId }}"
+      current_key    = "env://STATIC_CURRENT_KEY"
+    }
+{{- end }}
 {{- end }}

@@ -10,6 +10,11 @@ openbao:
     size: 1Gi
   service:
     port: 8200
+  staticSeal:
+    enabled: true
+    keyId: "static-key-v1"
+    secretName: "openbao-static-seal"
+    secretKey: "current_key"
   resources:
     requests:
       cpu: 50m
