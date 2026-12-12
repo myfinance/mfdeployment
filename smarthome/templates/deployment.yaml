@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.smarthome.homeAssistant.name }}
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+spec:
+  replicas: {{ .Values.smarthome.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Values.smarthome.homeAssistant.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.smarthome.homeAssistant.name }}
+    spec:
+      # hostNetwork is required for native L2 mDNS/Bonjour discovery (HomeKit Bridge for HomePods on VLAN 1)
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        - name: init-config
+          image: alpine:3.20
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              if [ ! -f /config/configuration.yaml ]; then
+                echo "Seeding initial Home Assistant configuration.yaml..."
+                cat <<'EOF' > /config/configuration.yaml
+              default_config:
+
+              http:
+                use_x_forwarded_for: true
+                trusted_proxies:
+                  - 127.0.0.1
+                  - ::1
+                  - 10.42.0.0/16
+                  - 10.43.0.0/16
+                  - 192.168.100.81/32
+                  - 192.168.100.82/32
+                  - 192.168.100.83/32
+                  - 192.168.100.84/32
+                  - 192.168.100.85/32
+                  - 192.168.100.86/32
+                  - 192.168.100.87/32
+                  - 192.168.100.88/32
+
+              recorder:
+                db_url: !env_var RECORDER_DB_URL
+                purge_keep_days: 30
+
+              automation: !include automations.yaml
+              script: !include scripts.yaml
+              scene: !include scenes.yaml
+              EOF
+              fi
+              for f in automations.yaml scripts.yaml scenes.yaml; do
+                [ -f "/config/${f}" ] || touch "/config/${f}"
+              done
+
+              echo "Waiting for PostgreSQL ({{ .Values.smarthome.postgres.name }}:{{ .Values.smarthome.postgres.port | default 5432 }})..."
+              until nc -z {{ .Values.smarthome.postgres.name }}.{{ .Release.Namespace }}.svc.cluster.local {{ .Values.smarthome.postgres.port | default 5432 }}; do
+                sleep 2
+              done
+              echo "PostgreSQL is reachable."
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: {{ .Values.smarthome.homeAssistant.name }}
+          image: {{ .Values.smarthome.image | default "ghcr.io/home-assistant/home-assistant:stable" }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: {{ .Values.smarthome.timezone | default "Europe/Berlin" | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smarthome-secrets
+                  key: POSTGRES_PASSWORD
+            - name: RECORDER_DB_URL
+              value: "postgresql://{{ .Values.smarthome.postgres.user }}:$(POSTGRES_PASSWORD)@{{ .Values.smarthome.postgres.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.smarthome.postgres.port | default 5432 }}/{{ .Values.smarthome.postgres.database }}"
+          ports:
+            - name: http
+              containerPort: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.smarthome.homeAssistant.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          livenessProbe:
+            httpGet:
+              path: /manifest.json
+              port: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /manifest.json
+              port: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ .Values.smarthome.homeAssistant.configPvc }}

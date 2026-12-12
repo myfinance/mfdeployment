@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only-allowlist
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+spec:
+  ipAllowList:
+    sourceRange:
+      - "192.168.100.0/24"   # Trusted LAN (VLAN 1: Babcom Wi-Fi, Pis, family devices; excludes VLAN 40 IoT & VLAN 50 Guest)
+      - "10.10.0.0/24"       # WireGuard VPN subnet for remote HA Companion App access
+      - "10.42.0.0/16"       # Internal Kubernetes Pod network (k3s CNI)
+      - "10.43.0.0/16"       # Internal Kubernetes ClusterIP Service network
+      - "127.0.0.1/32"       # Localhost loopback
+      - "fd00::/8"           # Local IPv6 Unique Local Addresses
+      - "fe80::/10"          # IPv6 Link-Local addresses
+      - "::1/128"            # IPv6 Localhost loopback

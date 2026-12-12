@@ -1,0 +1,6 @@
+apiVersion: v2
+name: smarthome
+description: A Helm chart for Home Assistant and PostgreSQL smart home stack on k3s
+type: application
+version: 1.0.0
+appVersion: "stable"

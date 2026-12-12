@@ -1,12 +1,12 @@
 # Spec: Homelab Application & Platform Charts
 
 ## Scope
-Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`, `metallb`, `minio`, and `monitoring`.
+Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`, `smarthome`, `metallb`, `minio`, and `monitoring`.
 
 ## Requirements
 
 ### REQ-HL-01: Cluster B DR Standby Pattern
-- Stateful apps (`nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`) run `replicaCount: 0` on Cluster B and bind static Longhorn DR PVs (`dr-*` `volumeName`s, except `vaultwarden` which currently omits a `dr-*` `volumeName` override).
+- Stateful apps (`nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`, `smarthome`) run `replicaCount: 0` on Cluster B and bind static Longhorn DR PVs (`dr-*` `volumeName`s, except `vaultwarden` and `smarthome` which currently rely on nightly Nextcloud WebDAV backups rather than armed `dr-*` Longhorn volumes).
 - `metallb`, `minio`, and `monitoring` remain active on both clusters.
 
 ### REQ-HL-02: Nextcloud OIDC Group Folders & `subPath` Restart Rule (`nextcloud/`)
@@ -31,5 +31,13 @@ Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vau
 - **`keycloak`:** `keycloak.hfischer.org`, `port_ext: 30124`, internal `keycloak.keycloak:8080`.
 - **`immich` (`pics.hfischer.org`, `500Gi` + `10Gi` DB)** and **`paperless` (`dms.hfischer.org`, `5Gi` × 3 PVCs)**: Server + Postgres + Redis.
 
+### REQ-HL-05: Smart Home (`smarthome/`)
+- **`home-assistant` (`home.hfischer.org` HTTPS via Traefik `certResolver: default` + `home.<ip>.nip.io` HTTP, `5Gi` `longhorn-ssd` `/config`):**
+  - Runs with `hostNetwork: true` and `dnsPolicy: ClusterFirstWithHostNet` on `VLAN 1` for native Layer-2 mDNS/Bonjour discovery (HomeKit Bridge for the 4 HomePod minis and EG Apple TV).
+  - First-boot `initContainer` seeds `/config/configuration.yaml` with Traefik `trusted_proxies` (`127.0.0.1`, `::1`, `10.42.0.0/16`, `10.43.0.0/16`, k3s nodes `.81–.88`) and `recorder.db_url: !env_var RECORDER_DB_URL` (no plaintext DB password on disk).
+  - Protected by Traefik `Middleware` `internal-only-allowlist` (`192.168.100.0/24` LAN + `10.10.0.0/24` WireGuard VPN; excludes `VLAN 40` IoT & `VLAN 50` Guest).
+- **`smarthome-postgres` (`postgres:16-alpine`, `5Gi` `longhorn-ssd`):** Dedicated Recorder DB (`ClusterIP:5432`) with OpenBao `ExternalSecret` (`apps/smarthome` → `POSTGRES_PASSWORD`, `apps/nextcloud` → `NC_PASSWORD`) and `NetworkPolicy` permitting TCP `5432` strictly from `smarthome` pods and k3s node/CNI CIDRs.
+- **Nightly `smarthome-backup` CronJob (`15 3 * * *`, `Forbid`, `podAffinity` to `home-assistant`, disabled on Cluster B):** Runs `pg_dump` + `/config` archive (preserving `.storage/` HomeKit pairing keys) → Nextcloud WebDAV `backup/smarthome` (retains 14).
+
 ## Known Gaps
-- `vaultwarden/env/values_cluster_b.yaml` sets `replicaCount: 0` without a `dr-*` `volumeName` (vaultwarden relies on SQLite dumps in Nextcloud rather than Longhorn DR).
+- `vaultwarden/env/values_cluster_b.yaml` and `smarthome/env/values_cluster_b.yaml` set `replicaCount: 0` without `dr-*` `volumeName` overrides (relying on nightly Nextcloud WebDAV backups rather than Longhorn DR standby volumes).

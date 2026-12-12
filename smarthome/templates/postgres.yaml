@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.smarthome.postgres.name }}
+  labels:
+    app: {{ .Values.smarthome.postgres.name }}
+spec:
+  strategy:
+    type: Recreate
+  replicas: {{ .Values.smarthome.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.smarthome.postgres.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.smarthome.postgres.name }}
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: postgres
+          image: {{ .Values.smarthome.pgimage | default "postgres:16-alpine" }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.smarthome.postgres.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.smarthome.postgres.user | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smarthome-secrets
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: {{ .Values.smarthome.postgres.port | default 5432 }}
+              name: postgres
+          resources:
+            {{- toYaml .Values.smarthome.postgres.resources | nindent 12 }}
+          volumeMounts:
+            - name: db-data
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - {{ .Values.smarthome.postgres.user | quote }}
+                - -d
+                - {{ .Values.smarthome.postgres.database | quote }}
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - {{ .Values.smarthome.postgres.user | quote }}
+                - -d
+                - {{ .Values.smarthome.postgres.database | quote }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: db-data
+          persistentVolumeClaim:
+            claimName: {{ .Values.smarthome.postgres.pvc }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.smarthome.postgres.name }}
+  labels:
+    app: {{ .Values.smarthome.postgres.name }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: postgres
+      port: {{ .Values.smarthome.postgres.port | default 5432 }}
+      targetPort: {{ .Values.smarthome.postgres.port | default 5432 }}
+  selector:
+    app: {{ .Values.smarthome.postgres.name }}

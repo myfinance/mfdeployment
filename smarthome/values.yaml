@@ -1,0 +1,52 @@
+# Default values for smarthome chart.
+smarthome:
+  replicaCount: 1
+  timezone: "Europe/Berlin"
+
+  homeAssistant:
+    name: home-assistant
+    port: 8123
+    configPvc: smarthome-config-pvc
+    resources:
+      limits:
+        cpu: 2000m
+        memory: 2Gi
+      requests:
+        cpu: 200m
+        memory: 512Mi
+
+  postgres:
+    name: smarthome-postgres
+    pvc: smarthome-db-pvc
+    database: homeassistant
+    user: homeassistant
+    port: 5432
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+
+  externalSecret:
+    enabled: true
+    secretStoreName: openbao-backend
+    vaultKey: "apps/smarthome"
+
+  persistence:
+    createPvc: true
+    storageClassName: longhorn-ssd
+    configSize: 5Gi
+    dbSize: 5Gi
+
+  ingress:
+    enabled: true
+    host: home.hfischer.org
+
+  backup:
+    enabled: true
+    schedule: "15 3 * * *"
+    nextcloudUrl: "http://nextcloud.nextcloud.svc.cluster.local"
+    nextcloudUser: "admin"
+    retentionCount: 14

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.smarthome.homeAssistant.name }}
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+      targetPort: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+      protocol: TCP
+  selector:
+    app: {{ .Values.smarthome.homeAssistant.name }}

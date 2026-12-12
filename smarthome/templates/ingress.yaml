@@ -1,0 +1,46 @@
+{{- if .Values.smarthome.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Values.smarthome.homeAssistant.name }}
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-internal-only-allowlist@kubernetescrd"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: "home.{{ .Values.master_ip }}.nip.io"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.smarthome.homeAssistant.name }}
+                port:
+                  number: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+
+---
+
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ .Values.smarthome.homeAssistant.name }}-secure
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`{{ .Values.smarthome.ingress.host }}`) && PathPrefix(`/`)
+      kind: Rule
+      middlewares:
+        - name: internal-only-allowlist
+      services:
+        - name: {{ .Values.smarthome.homeAssistant.name }}
+          port: {{ .Values.smarthome.homeAssistant.port | default 8123 }}
+  tls:
+    certResolver: default
+{{- end }}

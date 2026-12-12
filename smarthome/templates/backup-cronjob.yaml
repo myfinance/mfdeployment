@@ -1,0 +1,117 @@
+{{- if .Values.smarthome.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smarthome-backup
+  labels:
+    app: smarthome-backup
+spec:
+  schedule: {{ .Values.smarthome.backup.schedule | default "15 3 * * *" | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: smarthome-backup
+        spec:
+          affinity:
+            podAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchExpressions:
+                        - key: app
+                          operator: In
+                          values:
+                            - {{ .Values.smarthome.homeAssistant.name }}
+                    topologyKey: "kubernetes.io/hostname"
+          containers:
+            - name: backup
+              image: {{ .Values.smarthome.pgimage | default "postgres:16-alpine" }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  set -o pipefail
+                  apk add --no-cache curl tar gzip
+
+                  TARGET_DIR="backup/smarthome"
+                  TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+                  WORK_DIR="/tmp/smarthome_backup_${TIMESTAMP}"
+                  ARCHIVE_FILE="/tmp/smarthome_backup_${TIMESTAMP}.tar.gz"
+                  mkdir -p "${WORK_DIR}"
+
+                  echo "Dumping Home Assistant PostgreSQL database..."
+                  pg_dump -h "${PGHOST}" -p "${PGPORT}" -U "${PGUSER}" "${PGDATABASE}" | gzip > "${WORK_DIR}/homeassistant_db.sql.gz"
+
+                  echo "Archiving Home Assistant /config (excluding transient caches/logs)..."
+                  tar -czf "${WORK_DIR}/config.tar.gz" \
+                    --exclude='./deps' \
+                    --exclude='./tts' \
+                    --exclude='./*.log*' \
+                    --exclude='./home-assistant_v2.db*' \
+                    -C /config .
+
+                  tar -czf "${ARCHIVE_FILE}" -C "${WORK_DIR}" .
+                  rm -rf "${WORK_DIR}"
+
+                  echo "Ensuring Nextcloud backup directory exists..."
+                  curl -s -k -u "${NC_USER}:${NC_PASSWORD}" -X MKCOL "${NC_URL}/remote.php/dav/files/${NC_USER}/${TARGET_DIR}" || true
+
+                  echo "Uploading ${ARCHIVE_FILE} to Nextcloud..."
+                  curl -s -f -k -u "${NC_USER}:${NC_PASSWORD}" -T "${ARCHIVE_FILE}" "${NC_URL}/remote.php/dav/files/${NC_USER}/${TARGET_DIR}/smarthome_backup_${TIMESTAMP}.tar.gz"
+                  rm -f "${ARCHIVE_FILE}"
+                  echo "Smarthome backup upload completed."
+
+                  KEEP={{ .Values.smarthome.backup.retentionCount | default 14 }}
+                  echo "Retaining the latest ${KEEP} backups in Nextcloud..."
+                  REMOTE_FILES=$(curl -s -k -u "${NC_USER}:${NC_PASSWORD}" -X PROPFIND -H "Depth: 1" "${NC_URL}/remote.php/dav/files/${NC_USER}/${TARGET_DIR}/" | \
+                    grep -o '<d:href>[^<]*</d:href>' | sed 's/<[^>]*>//g' | grep 'smarthome_backup_.*\.tar\.gz' | sort)
+
+                  TOTAL=$(echo "${REMOTE_FILES}" | grep -c 'smarthome_backup_' || true)
+                  if [ "${TOTAL}" -gt "${KEEP}" ]; then
+                    DELETE_COUNT=$((TOTAL - KEEP))
+                    echo "Found ${TOTAL} backups, removing oldest ${DELETE_COUNT}..."
+                    echo "${REMOTE_FILES}" | head -n "${DELETE_COUNT}" | while read -r FILE_PATH; do
+                      [ -n "${FILE_PATH}" ] && curl -s -k -u "${NC_USER}:${NC_PASSWORD}" -X DELETE "${NC_URL}${FILE_PATH}"
+                    done
+                  fi
+                  echo "Backup maintenance finished."
+              env:
+                - name: PGHOST
+                  value: "{{ .Values.smarthome.postgres.name }}.{{ .Release.Namespace }}.svc.cluster.local"
+                - name: PGPORT
+                  value: {{ .Values.smarthome.postgres.port | default 5432 | quote }}
+                - name: PGDATABASE
+                  value: {{ .Values.smarthome.postgres.database | quote }}
+                - name: PGUSER
+                  value: {{ .Values.smarthome.postgres.user | quote }}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: smarthome-secrets
+                      key: POSTGRES_PASSWORD
+                - name: NC_URL
+                  value: {{ .Values.smarthome.backup.nextcloudUrl | default "http://nextcloud.nextcloud.svc.cluster.local" | quote }}
+                - name: NC_USER
+                  value: {{ .Values.smarthome.backup.nextcloudUser | default "admin" | quote }}
+                - name: NC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: smarthome-secrets
+                      key: NC_PASSWORD
+                      optional: true
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+          restartPolicy: OnFailure
+          volumes:
+            - name: config
+              persistentVolumeClaim:
+                claimName: {{ .Values.smarthome.homeAssistant.configPvc }}
+{{- end }}

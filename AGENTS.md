@@ -9,7 +9,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 2. `env/values_<cluster_name>[_<env>].yaml` — Cluster/environment config (`cluster_a` / `cluster_b`; `myfinance` adds `_prod` / `_test`)
 3. `versions/versions_<cluster_name>[_<env>].yaml` — Image tags (`myfinance-test` shares `myfinance/versions/versions_test.yaml` updated by Tekton; `myfinance-prod` shares `myfinance/versions/versions_prod.yaml` across Cluster A & B so versions never drift)
 
-## Helm Charts (13)
+## Helm Charts (14)
 | Chart | Target Namespace | Contents |
 | :--- | :--- | :--- |
 | `myfinance/` | `mftest` (`myfinance-test`), `mfprod` (`myfinance-prod`) | `mffrontend`, `mfcomposite`, `mflogstream`, `mfinstruments`, `mftransactions`, `mfmarketdata`, `mfvaluation`, `mfsecuritymetrics`, `mfshell` (4 jobs), `mfmongo` (+ dump), `mfrabbitmq`, `external-secret`, Traefik `IngressRoute` (prod) / `Ingress` (test) |
@@ -25,6 +25,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 | `paperless/` | `paperless` | Paperless-ngx, Postgres, Redis |
 | `vaultwarden/` | `vaultwarden` | Vaultwarden, backup CronJob, NetworkPolicy, ingress |
 | `wireguard/` | `wireguard` | WireGuard VPN, NetworkPolicy, ingress |
+| `smarthome/` | `smarthome` | Home Assistant (`hostNetwork: true`, `home.hfischer.org`), PostgreSQL recorder DB, NetworkPolicy, OpenBao `ExternalSecret`, nightly backup CronJob |
 
 ## Guardrails
 - Always use `--kubeconfig ~/.kube/config-k3s` for read-only `kubectl` checks; never run `kubectl apply` directly.

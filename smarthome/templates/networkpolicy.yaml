@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-smarthome-only
+  labels:
+    app: {{ .Values.smarthome.postgres.name }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Values.smarthome.postgres.name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+        # home-assistant runs with hostNetwork: true, so traffic to ClusterIP:5432 may originate from k3s node IPs or CNI bridge
+        - ipBlock:
+            cidr: 192.168.100.80/28
+        - ipBlock:
+            cidr: 10.42.0.0/16
+      ports:
+        - protocol: TCP
+          port: {{ .Values.smarthome.postgres.port | default 5432 }}

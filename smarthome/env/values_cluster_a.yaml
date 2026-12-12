@@ -1,0 +1,10 @@
+master_ip: 192.168.100.81
+
+smarthome:
+  replicaCount: 1
+  backup:
+    enabled: true
+  persistence:
+    storageClassName: longhorn-ssd
+    configSize: 5Gi
+    dbSize: 5Gi

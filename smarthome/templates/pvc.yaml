@@ -1,0 +1,79 @@
+{{- if .Values.smarthome.persistence.createPvc | default true }}
+{{- if .Values.smarthome.persistence.configVolumeName }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.smarthome.persistence.configVolumeName }}
+spec:
+  capacity:
+    storage: {{ .Values.smarthome.persistence.configSize }}
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ .Values.smarthome.persistence.storageClassName }}
+  csi:
+    driver: driver.longhorn.io
+    fsType: ext4
+    volumeHandle: {{ .Values.smarthome.persistence.configVolumeName }}
+  claimRef:
+    namespace: {{ .Release.Namespace }}
+    name: {{ .Values.smarthome.homeAssistant.configPvc }}
+---
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.smarthome.homeAssistant.configPvc }}
+  labels:
+    app: {{ .Values.smarthome.homeAssistant.name }}
+spec:
+  storageClassName: {{ .Values.smarthome.persistence.storageClassName }}
+  {{- if .Values.smarthome.persistence.configVolumeName }}
+  volumeName: {{ .Values.smarthome.persistence.configVolumeName }}
+  {{- end }}
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.smarthome.persistence.configSize }}
+---
+{{- if .Values.smarthome.persistence.dbVolumeName }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.smarthome.persistence.dbVolumeName }}
+spec:
+  capacity:
+    storage: {{ .Values.smarthome.persistence.dbSize }}
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ .Values.smarthome.persistence.storageClassName }}
+  csi:
+    driver: driver.longhorn.io
+    fsType: ext4
+    volumeHandle: {{ .Values.smarthome.persistence.dbVolumeName }}
+  claimRef:
+    namespace: {{ .Release.Namespace }}
+    name: {{ .Values.smarthome.postgres.pvc }}
+---
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.smarthome.postgres.pvc }}
+  labels:
+    app: {{ .Values.smarthome.postgres.name }}
+spec:
+  storageClassName: {{ .Values.smarthome.persistence.storageClassName }}
+  {{- if .Values.smarthome.persistence.dbVolumeName }}
+  volumeName: {{ .Values.smarthome.persistence.dbVolumeName }}
+  {{- end }}
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.smarthome.persistence.dbSize }}
+{{- end }}
