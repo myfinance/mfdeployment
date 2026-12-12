@@ -62,6 +62,48 @@ spec:
                 [ -f "/config/${f}" ] || touch "/config/${f}"
               done
 
+              if [ ! -f /config/.storage/http ]; then
+                echo "Pre-seeding .storage/http stable reverse proxy config (prevents HA 2026.x 5-min revert)..."
+                mkdir -p /config/.storage
+                cat <<'EOF' > /config/.storage/http
+              {
+                "version": 3,
+                "minor_version": 2,
+                "key": "http",
+                "data": {
+                  "stable": {
+                    "server_port": 8123,
+                    "use_x_forwarded_for": true,
+                    "trusted_proxies": [
+                      "127.0.0.1/32",
+                      "::1/128",
+                      "10.42.0.0/16",
+                      "10.43.0.0/16",
+                      "192.168.100.81/32",
+                      "192.168.100.82/32",
+                      "192.168.100.83/32",
+                      "192.168.100.84/32",
+                      "192.168.100.85/32",
+                      "192.168.100.86/32",
+                      "192.168.100.87/32",
+                      "192.168.100.88/32"
+                    ],
+                    "cors_allowed_origins": [
+                      "https://cast.home-assistant.io"
+                    ],
+                    "login_attempts_threshold": -1,
+                    "ip_ban_enabled": true,
+                    "ssl_profile": "intermediate_v6",
+                    "use_x_frame_options": true,
+                    "ssl_peer_certificate_remote": false
+                  },
+                  "pending": null,
+                  "yaml_migration_done": true
+                }
+              }
+              EOF
+              fi
+
               echo "Waiting for PostgreSQL ({{ .Values.smarthome.postgres.name }}:{{ .Values.smarthome.postgres.port | default 5432 }})..."
               until nc -z {{ .Values.smarthome.postgres.name }}.{{ .Release.Namespace }}.svc.cluster.local {{ .Values.smarthome.postgres.port | default 5432 }}; do
                 sleep 2
