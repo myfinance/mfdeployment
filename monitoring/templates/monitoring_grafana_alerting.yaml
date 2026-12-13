@@ -100,6 +100,38 @@ data:
               summary: 'Job {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.job_name {{ "}}" }} failed'
               description: 'A Kubernetes Job or CronJob has failed in namespace {{ "{{" }} $labels.namespace {{ "}}" }}.'
 
+          - uid: longhorn-backup-log-error
+            title: Longhorn Recurring Backup Failed
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 900
+                  to: 0
+                datasourceUid: Loki
+                model:
+                  expr: sum by (pod) (count_over_time({namespace="longhorn-system"} |= "Failed to run volume job" [15m]))
+                  queryType: instant
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
+            for: 1m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Longhorn backup pod {{ "{{" }} $labels.pod {{ "}}" }} logged volume backup errors'
+              description: 'Longhorn recurring backup reported "Failed to run volume job" even if the Kubernetes Job exited 0. Check Longhorn BackupTarget and Cluster B MinIO.'
+
           - uid: pvc-disk-exhaustion
             title: PVC Disk Space Exhaustion (< 15% free)
             condition: C

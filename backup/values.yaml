@@ -145,7 +145,7 @@ kopia:
 # Google Drive Cloud Sync via Rclone (Category 6)
 gdrive:
   enabled: true
-  schedule: "0 3 * * *" # Daily at 03:00 UTC (after USB backup and local dumps)
+  schedule: "30 3 * * *" # Daily at 03:30 (after USB, Vaultwarden, and Smarthome backups)
   image: rclone/rclone:latest
   secretName: gdrive-rclone-config
   remoteName: "gdrive"

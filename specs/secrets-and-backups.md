@@ -18,8 +18,9 @@ Secret storage (`openbao/`), secret sync (`external-secrets/`), and 5-tier autom
   1. `db-backup-immich` (`30 0 * * *`): `pg_dump | gzip` → Nextcloud WebDAV `backup/immich` (retain 5).
   2. `usb-backup-{nextcloud,immich,paperless}` (`10 1 * * *`): mounts `//192.168.100.81/external-backup` via CIFS (`SYS_ADMIN`, `DAC_READ_SEARCH`), `rsync -av -m --delete`.
   3. `kopia-backup-{nextcloud,immich,paperless}` (`0 */2 * * *`): S3 repo on Cluster A MinIO (`kopia-backups`), retention `24 latest / 24h / 7d / 4w / 6m`, plus `kopia-ui` (`kopia.192.168.100.81.nip.io:51515`).
-  4. `gdrive-sync-{nextcloud,immich,paperless}` (`0 3 * * *`, `Forbid`): `rclone sync --fast-list` to `gdrive`.
-  5. `synology-sync-{nextcloud,immich,paperless}` (`0 4 * * *`, `Forbid`): `rclone sync` to `synology:data/backups/<app>`.
+  4. `gdrive-sync-{nextcloud,immich,paperless}` (`30 3 * * *`, `Forbid`): `rclone sync --fast-list` (using `--filter` rules) to `gdrive`.
+  5. `synology-sync-{nextcloud,immich,paperless}` (`0 4 * * *`, `Forbid`): `rclone sync` (using `--filter` rules) to `synology:data/backups/<app>`.
+- **Cluster B MinIO Secret Fallback:** Because OpenBao on Cluster B stays in DR standby (`replicaCount: 0`), `minio/env/values_cluster_b.yaml` sets `minio.externalSecret.enabled: false` so `minio-creds` is rendered as a local Kubernetes `Secret` and Cluster A Longhorn backups to Cluster B MinIO remain available.
 
 ## Verification
 - `alpine/helm lint` + `template` for `openbao`, `external-secrets`, and `backup` (Cluster A & B).

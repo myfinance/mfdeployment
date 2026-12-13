@@ -37,6 +37,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
   1. Grafana configures IONOS SMTP (`smtp.ionos.de:587`, `MandatoryStartTLS`, basic auth from `monitoring-alerting-creds`) and Slack Webhook (`SLACK_WEBHOOK_URL`).
   2. **Critical alerts** route to **both Slack and Email** (`slack-and-email`):
      - `Backup or Batch Job Failed`: `(kube_job_status_failed > 0) and on(namespace, job_name) ((time() - kube_job_status_start_time) < 86400)` for `1m` (scoped to failures within the last 24h so old `failedJobsHistoryLimit` objects do not alert indefinitely)
+     - `Longhorn Recurring Backup Failed`: Loki `sum by (pod) (count_over_time({namespace="longhorn-system"} |= "Failed to run volume job" [15m])) > 0` for `1m` (catches silent exit-0 Longhorn backup target errors)
      - `PVC Disk Space Exhaustion (< 15% free)`: `100 * (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) < 15` for `5m`
   3. **Warning alerts** route to **Slack** (`slack-primary`):
      - `Container OOMKilled`: `kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1` for `1m`
@@ -50,7 +51,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
 - **Then** 4 valid JSON dashboards are provisioned:
   1. `node-metrics.json` — **Raspberry Pi Cluster Monitoring** (CPU %, RAM %, Disk %, Network Rx/Tx, Pi CPU Temperature °C).
   2. `apps-resources.json` — **Apps CPU & RAM Consumption** (sortable live table of all apps/pods with RAM Used, CPU mCores, RAM Limit + namespace & top-15 RAM trends).
-  3. `k8s-health.json` — **Kubernetes Health, Jobs & PVCs** (Failed Jobs, OOMKilled, CrashLoopBackOff, NotReady stats, PVC usage % bar gauge, unhealthy pods & jobs tables).
+  3. `k8s-health.json` — **Kubernetes Health, Jobs & PVCs** (Failed Jobs, OOMKilled, CrashLoopBackOff, NotReady stats, PVC usage % bar gauge, unhealthy pods table, unified **CronJobs — Last Run & Status** table with formatted `Last Run` / `Last Success` timestamps and color-coded status, plus **Failed Jobs (Last 24h)** table).
   4. `myfinance-logs.json` — **MyFinance Logs & Errors** (ERROR/WARN rates per MyFinance service + live filterable error/exception stream for `mfprod` and `mftest`).
 
 ### REQ-MON-06: Dual-Cluster Parity

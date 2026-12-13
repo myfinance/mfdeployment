@@ -528,29 +528,122 @@ data:
         },
         {
           "id": 7,
-          "title": "Backup & Batch Jobs Status (Failed / Succeeded)",
+          "title": "CronJobs — Last Run & Status",
           "type": "table",
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 14 },
           "targets": [
             {
               "datasource": { "type": "prometheus", "uid": "mimir" },
-              "expr": "kube_job_status_failed > 0",
+              "expr": "(max by (namespace, cronjob) (kube_cronjob_status_active > 0) * 0 + 2) or (max by (namespace, cronjob) (kube_cronjob_status_last_successful_time >= kube_cronjob_status_last_schedule_time) * 0 + 1) or (max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time > 0) * 0) or (max by (namespace, cronjob) (kube_cronjob_info) * 0 - 1)",
               "format": "table",
               "instant": true,
-              "refId": "Failed"
+              "refId": "Status"
             },
             {
               "datasource": { "type": "prometheus", "uid": "mimir" },
-              "expr": "kube_cronjob_status_last_successful_time",
+              "expr": "max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time) * 1000",
+              "format": "table",
+              "instant": true,
+              "refId": "LastRun"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "max by (namespace, cronjob) (kube_cronjob_status_last_successful_time) * 1000",
               "format": "table",
               "instant": true,
               "refId": "LastSuccess"
             }
           ],
           "transformations": [
+            { "id": "merge", "options": {} },
             {
               "id": "organize",
-              "options": { "excludeByName": { "Time": true, "instance": true, "job": true } }
+              "options": {
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "namespace": 0,
+                  "cronjob": 1,
+                  "Value #Status": 2,
+                  "Value #LastRun": 3,
+                  "Value #LastSuccess": 4
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "cronjob": "CronJob",
+                  "Value #Status": "Status",
+                  "Value #LastRun": "Last Run",
+                  "Value #LastSuccess": "Last Success"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  { "field": "Status", "desc": false },
+                  { "field": "Last Run", "desc": true }
+                ]
+              }
+            }
+          ],
+          "fieldConfig": {
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Last Run" },
+                "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Last Success" },
+                "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Status" },
+                "properties": [
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": { "text": "Never Run", "color": "orange" },
+                          "0": { "text": "Failed", "color": "red" },
+                          "1": { "text": "Succeeded", "color": "green" },
+                          "2": { "text": "Running", "color": "blue" }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 8,
+          "title": "Failed Jobs (Last 24h)",
+          "type": "table",
+          "gridPos": { "h": 6, "w": 24, "x": 0, "y": 24 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "max by (namespace, job_name) ((kube_job_status_failed > 0) and on(namespace, job_name) ((time() - kube_job_status_start_time) < 86400))",
+              "format": "table",
+              "instant": true,
+              "refId": "Failed"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "job_name": "Job",
+                  "Value": "Failed Pods"
+                }
+              }
             }
           ]
         }

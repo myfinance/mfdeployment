@@ -49,11 +49,14 @@ spec:
 
               rclone sync "${SOURCE_PATH}" "${REMOTE}:${TARGET_DIR}" \
                 --config /tmp/rclone/rclone.conf \
-                {{- range $target.include }}
-                --include {{ . | quote }} \
-                {{- end }}
                 {{- range $target.exclude }}
-                --exclude {{ . | quote }} \
+                --filter {{ printf "- %s" . | quote }} \
+                {{- end }}
+                {{- range $target.include }}
+                --filter {{ printf "+ %s" . | quote }} \
+                {{- end }}
+                {{- if $target.include }}
+                --filter "- *" \
                 {{- end }}
                 --fast-list \
                 --transfers 4 \

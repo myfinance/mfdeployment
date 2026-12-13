@@ -8,4 +8,6 @@ minio:
   auth:
     rootUser: "longhorn"
     rootPassword: "longhornbackup123"
+  externalSecret:
+    enabled: false
   defaultBucket: "longhorn-backups"
