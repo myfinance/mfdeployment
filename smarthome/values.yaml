@@ -44,6 +44,17 @@ smarthome:
     enabled: true
     host: home.hfischer.org
 
+  oidc:
+    enabled: true
+    version: "v1.4.0"
+    clientId: "homeassistant"
+    discoveryUrl: "https://keycloak.hfischer.org/realms/home/.well-known/openid-configuration"
+    displayName: "Keycloak SSO"
+    adminGroup: "ha_admin"
+    userGroup: "ha_user"
+    automaticUserLinking: true
+    automaticPersonCreation: true
+
   backup:
     enabled: true
     schedule: "15 3 * * *"
