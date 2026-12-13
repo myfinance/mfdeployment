@@ -97,6 +97,7 @@ spec:
                 features:
                   automatic_user_linking: {{ .Values.smarthome.oidc.automaticUserLinking | default true }}
                   automatic_person_creation: {{ .Values.smarthome.oidc.automaticPersonCreation | default true }}
+                  include_groups_scope: {{ .Values.smarthome.oidc.includeGroupsScope | default false }}
 {{- end }}
 
               automation: !include automations.yaml

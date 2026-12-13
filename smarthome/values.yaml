@@ -54,6 +54,7 @@ smarthome:
     userGroup: "ha_user"
     automaticUserLinking: true
     automaticPersonCreation: true
+    includeGroupsScope: false
 
   backup:
     enabled: true
