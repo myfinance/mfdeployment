@@ -1,4 +1,4 @@
-{{- if .Values.monitoring.enabled }}
+{{- if and .Values.monitoring.enabled .Values.monitoring.grafana.alerting.enabled }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -163,6 +163,72 @@ data:
             annotations:
               summary: 'PVC {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.persistentvolumeclaim {{ "}}" }} is running out of disk space'
               description: 'Less than 15% free space remaining on PVC {{ "{{" }} $labels.persistentvolumeclaim {{ "}}" }}.'
+{{- if .Values.monitoring.grafana.alerting.drStandbyAlertEnabled }}
+
+          - uid: dr-cluster-b-not-ready
+            title: Fallback Cluster B DR Standby Not Ready
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir-peer
+                model:
+                  expr: min(label_replace((count(max by (volume) (longhorn_volume_robustness{volume=~"dr-.*", state="healthy"} == 1)) or vector(0)) - {{ .Values.monitoring.drExpectedVolumeCount | default 16 }}, "check", "dr_volumes", "", "") or label_replace((sum(kube_pod_status_ready{namespace="minio-system", condition="true"} == 1) or vector(0)) - 1, "check", "minio", "", "") or label_replace((count(max by (node) (longhorn_node_status{condition="ready"} == 1) and on(node) max by (node) (longhorn_node_status{condition="allowScheduling"} == 1)) or vector(0)) - 3, "check", "worker_nodes", "", ""))
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params: [0]
+                  refId: C
+            for: 5m
+            noDataState: Alerting
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Fallback Cluster B is NOT ready for Disaster Recovery switchover'
+              description: 'Cluster B Mimir is unreachable, MinIO is down, fewer than 3 Longhorn worker nodes are Ready, or one or more of the {{ .Values.monitoring.drExpectedVolumeCount | default 16 }} dr-* Standby volumes are Faulted/Degraded. Check the Disaster Recovery & Longhorn Standby Status dashboard at https://monitoring.hfischer.org.'
+
+          - uid: dr-primary-backup-stale
+            title: Longhorn DR Backup Missing or Stale (>30h)
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  expr: max by (pvc_namespace, pvc) (time() - longhorn_volume_last_backup_at{pvc=~"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc"})
+                  instant: true
+                  refId: A
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [108000]
+                  refId: C
+            for: 5m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Longhorn DR backup for {{ "{{" }} $labels.pvc_namespace {{ "}}" }}/{{ "{{" }} $labels.pvc {{ "}}" }} is missing or >30h old'
+              description: 'Critical volume {{ "{{" }} $labels.pvc {{ "}}" }} has not completed a Longhorn backup to Cluster B MinIO within the last 30 hours.'
+{{- end }}
 
       - orgId: 1
         name: homelab-containers-and-logs

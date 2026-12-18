@@ -8,3 +8,4 @@ vaultwarden:
     createPvc: true
     storageClassName: longhorn-ssd
     size: 5Gi
+    volumeName: dr-vaultwarden-data-pvc

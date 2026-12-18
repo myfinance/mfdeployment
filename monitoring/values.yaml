@@ -3,6 +3,10 @@
 
 monitoring:
   enabled: true
+  clusterRole: primary
+  peerMasterIp: "192.168.100.85"
+  peerIngressIp: "192.168.100.40"
+  drExpectedVolumeCount: 16
   persistence:
     storageClassName: "longhorn-ssd"
     grafanaSize: 2Gi
@@ -10,11 +14,16 @@ monitoring:
     lokiSize: 5Gi
   externalSecret:
     enabled: true
+    minioEnabled: true
+    alertingEnabled: true
     secretStoreName: openbao-backend
     minioVaultKey: "storage/minio"
     alertingVaultKey: "apps/monitoring"
   minio:
     endpoint: "minio.minio-system.svc.cluster.local:9000"
+    auth:
+      rootUser: "longhorn"
+      rootPassword: "longhornbackup123"
     mimirBlocksBucket: "mimir-blocks"
     mimirRulerBucket: "mimir-ruler"
     mimirAlertmanagerBucket: "mimir-alertmanager"
@@ -32,6 +41,12 @@ monitoring:
     name: grafana
     pvc: grafana-pvc
     pw: admin
+    ingress:
+      enabled: true
+      host: "monitoring.hfischer.org"
+    alerting:
+      enabled: true
+      drStandbyAlertEnabled: true
     smtp:
       enabled: true
       host: "smtp.ionos.de:587"

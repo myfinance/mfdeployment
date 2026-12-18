@@ -759,4 +759,509 @@ data:
       "uid": "myfinance-logs-errors",
       "version": 1
     }
+
+  dr-standby-status.json: |
+    {
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "id": 1,
+          "title": "Fallback Switchover Status",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "clamp_min(min(label_replace((count(max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"healthy\"} == 1)) or vector(0)) - {{ .Values.monitoring.drExpectedVolumeCount | default 16 }}, \"check\", \"dr_volumes\", \"\", \"\") or label_replace((sum(kube_pod_status_ready{namespace=\"minio-system\", condition=\"true\"} == 1) or vector(0)) - 1, \"check\", \"minio\", \"\", \"\") or label_replace((count(max by (node) (longhorn_node_status{condition=\"ready\"} == 1) and on(node) max by (node) (longhorn_node_status{condition=\"allowScheduling\"} == 1)) or vector(0)) - 3, \"check\", \"worker_nodes\", \"\", \"\")) + 1, 0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "UNREACHABLE",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": { "text": "NOT READY", "color": "red" },
+                    "1": { "text": "READY TO SWITCH", "color": "green" }
+                  }
+                },
+                {
+                  "type": "range",
+                  "options": {
+                    "from": 1,
+                    "to": 999,
+                    "result": { "text": "READY TO SWITCH", "color": "green" }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Healthy DR Volumes ( / {{ .Values.monitoring.drExpectedVolumeCount | default 16 }})",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 6, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "count(max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"healthy\"} == 1)) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": { "colorMode": "background", "graphMode": "none" },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 1 },
+                  { "color": "green", "value": {{ .Values.monitoring.drExpectedVolumeCount | default 16 }} }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Faulted / Degraded DR Vols",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 10, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "count(max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=~\"faulted|degraded|unknown\"} == 1)) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": { "colorMode": "background", "graphMode": "none" },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Fallback MinIO Store",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 3, "x": 14, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "sum(kube_pod_status_ready{namespace=\"minio-system\", condition=\"true\"} == 1) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": { "colorMode": "background", "graphMode": "none" },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "DOWN",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": { "text": "DOWN", "color": "red" },
+                    "1": { "text": "UP", "color": "green" }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "Fallback Longhorn Nodes",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 3, "x": 17, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "count(max by (node) (longhorn_node_status{condition=\"ready\"} == 1)) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": { "colorMode": "background", "graphMode": "none" },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 3 },
+                  { "color": "green", "value": 4 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 6,
+          "title": "Stale Primary Backups (>30h)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "count(max by (pvc) (time() - longhorn_volume_last_backup_at{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\"}) > 108000) or vector(0)",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "options": { "colorMode": "background", "graphMode": "none" },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "Fallback Cluster — Longhorn DR Standby Volumes (dr-*)",
+          "type": "table",
+          "gridPos": { "h": 13, "w": 12, "x": 0, "y": 4 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "(max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"healthy\"} == 1) * 0 + 2) or (max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"degraded\"} == 1) * 0 + 1) or (max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"faulted\"} == 1) * 0) or (max by (volume) (longhorn_volume_robustness{volume=~\"dr-.*\", state=\"unknown\"} == 1) * 0 - 1)",
+              "format": "table",
+              "instant": true,
+              "refId": "Robustness"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "(max by (volume) (longhorn_volume_state{volume=~\"dr-.*\", state=\"attached\"} == 1) * 0 + 1) or (max by (volume) (longhorn_volume_state{volume=~\"dr-.*\", state!=\"attached\"} == 1) * 0)",
+              "format": "table",
+              "instant": true,
+              "refId": "State"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "max by (volume) (longhorn_volume_actual_size_bytes{volume=~\"dr-.*\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "Actual"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "max by (volume) (longhorn_volume_capacity_bytes{volume=~\"dr-.*\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "Capacity"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "max by (volume) (longhorn_volume_last_backup_at{volume=~\"dr-.*\"} > 0) * 1000",
+              "format": "table",
+              "instant": true,
+              "refId": "LastBackup"
+            }
+          ],
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "volume": 0,
+                  "Value #Robustness": 1,
+                  "Value #State": 2,
+                  "Value #Actual": 3,
+                  "Value #Capacity": 4,
+                  "Value #LastBackup": 5
+                },
+                "renameByName": {
+                  "volume": "DR Volume",
+                  "Value #Robustness": "Health",
+                  "Value #State": "Engine",
+                  "Value #Actual": "Synced Data",
+                  "Value #Capacity": "Capacity",
+                  "Value #LastBackup": "Last Synced Backup"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": { "sort": [{ "field": "Health", "desc": false }, { "field": "DR Volume", "desc": false }] }
+            }
+          ],
+          "fieldConfig": {
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Health" },
+                "properties": [
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": { "text": "Unknown", "color": "orange" },
+                          "0": { "text": "Faulted", "color": "red" },
+                          "1": { "text": "Degraded", "color": "orange" },
+                          "2": { "text": "Healthy", "color": "green" }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Engine" },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "0": { "text": "Detached", "color": "orange" },
+                          "1": { "text": "Attached", "color": "green" }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Synced Data" },
+                "properties": [{ "id": "unit", "value": "bytes" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Capacity" },
+                "properties": [{ "id": "unit", "value": "bytes" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Last Synced Backup" },
+                "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+              }
+            ]
+          }
+        },
+        {
+          "id": 8,
+          "title": "Active Cluster — Critical Volume Backups to MinIO (16 PVCs)",
+          "type": "table",
+          "gridPos": { "h": 13, "w": 12, "x": 12, "y": 4 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "(max by (pvc_namespace, pvc) (longhorn_volume_robustness{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\", state=\"healthy\"} == 1) * 0 + 2) or (max by (pvc_namespace, pvc) (longhorn_volume_robustness{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\", state=\"degraded\"} == 1) * 0 + 1) or (max by (pvc_namespace, pvc) (longhorn_volume_robustness{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\", state=~\"faulted|unknown\"} == 1) * 0)",
+              "format": "table",
+              "instant": true,
+              "refId": "Health"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "max by (pvc_namespace, pvc) (longhorn_volume_actual_size_bytes{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "Actual"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\"} > 0) * 1000",
+              "format": "table",
+              "instant": true,
+              "refId": "LastBackup"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "max by (pvc_namespace, pvc) (time() - longhorn_volume_last_backup_at{pvc=~\"immich-pvc|immich-db-pvc|nextcloud-pvc|nextcloud-db-pvc|paperless-data-pvc|paperless-db-pvc|paperless-media-pvc|keycloakpvc|prod-mfmongopvc|openbao-pvc|wireguard-data-pvc|nexus-pvc|vaultwarden-data-pvc|smarthome-config-pvc|smarthome-db-pvc|minecraft-data-pvc\"})",
+              "format": "table",
+              "instant": true,
+              "refId": "Age"
+            }
+          ],
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "pvc_namespace": 0,
+                  "pvc": 1,
+                  "Value #Health": 2,
+                  "Value #Actual": 3,
+                  "Value #LastBackup": 4,
+                  "Value #Age": 5
+                },
+                "renameByName": {
+                  "pvc_namespace": "Namespace",
+                  "pvc": "PVC",
+                  "Value #Health": "Health",
+                  "Value #Actual": "Actual Used",
+                  "Value #LastBackup": "Last Backup",
+                  "Value #Age": "Backup Age"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": { "sort": [{ "field": "Backup Age", "desc": true }] }
+            }
+          ],
+          "fieldConfig": {
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Health" },
+                "properties": [
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "0": { "text": "Faulted", "color": "red" },
+                          "1": { "text": "Degraded", "color": "orange" },
+                          "2": { "text": "Healthy", "color": "green" }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Actual Used" },
+                "properties": [{ "id": "unit", "value": "bytes" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Last Backup" },
+                "properties": [{ "id": "unit", "value": "dateTimeAsIso" }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Backup Age" },
+                "properties": [
+                  { "id": "unit", "value": "s" },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "green", "value": null },
+                        { "color": "orange", "value": 90000 },
+                        { "color": "red", "value": 108000 }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 9,
+          "title": "Fallback Cluster — Longhorn NVMe Disk Usage (%)",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 17 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir-peer" },
+              "expr": "100 * (max by (node) (longhorn_node_storage_usage_bytes) / max by (node) (longhorn_node_storage_capacity_bytes > 0))",
+              "legendFormat": "{{ "{{" }}node{{ "}}" }}",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 70 },
+                  { "color": "red", "value": 85 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 10,
+          "title": "Active Cluster — Longhorn NVMe Disk Usage (%)",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 17 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "mimir" },
+              "expr": "100 * (max by (node) (longhorn_node_storage_usage_bytes) / max by (node) (longhorn_node_storage_capacity_bytes > 0))",
+              "legendFormat": "{{ "{{" }}node{{ "}}" }}",
+              "instant": true,
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 70 },
+                  { "color": "red", "value": 85 }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "refresh": "30s",
+      "schemaVersion": 39,
+      "style": "dark",
+      "tags": ["homelab", "dr", "longhorn", "backup"],
+      "time": { "from": "now-3h", "to": "now" },
+      "title": "Disaster Recovery & Longhorn Standby Status",
+      "uid": "homelab-dr-standby",
+      "version": 1
+    }
 {{- end }}

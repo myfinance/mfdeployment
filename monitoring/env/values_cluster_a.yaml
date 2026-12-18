@@ -1,9 +1,13 @@
 master_ip: 192.168.100.81
 monitoring:
   enabled: true
+  clusterRole: primary
+  peerMasterIp: "192.168.100.85"
+  peerIngressIp: "192.168.100.40"
   persistence:
     storageClassName: longhorn-ssd
   grafana:
     pw: vulkan
-
-
+    alerting:
+      enabled: true
+      drStandbyAlertEnabled: true

@@ -6,7 +6,7 @@ Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vau
 ## Requirements
 
 ### REQ-HL-01: Cluster B DR Standby Pattern
-- Stateful apps (`nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`, `smarthome`) run `replicaCount: 0` on Cluster B and bind static Longhorn DR PVs (`dr-*` `volumeName`s, except `vaultwarden` and `smarthome` which currently rely on nightly Nextcloud WebDAV backups rather than armed `dr-*` Longhorn volumes).
+- Stateful apps (`nextcloud`, `immich`, `paperless`, `keycloak`, `vaultwarden`, `wireguard`, `smarthome`) run `replicaCount: 0` on Cluster B and bind static Longhorn DR PVs (`dr-*` `volumeName`s).
 - `metallb`, `minio`, and `monitoring` remain active on both clusters.
 
 ### REQ-HL-02: Nextcloud OIDC Group Folders & `subPath` Restart Rule (`nextcloud/`)
@@ -38,6 +38,3 @@ Desired-state contracts for `nextcloud`, `immich`, `paperless`, `keycloak`, `vau
   - Protected by Traefik `Middleware` `internal-only-allowlist` (`192.168.100.0/24` LAN + `10.10.0.0/24` WireGuard VPN; excludes `VLAN 40` IoT & `VLAN 50` Guest).
 - **`smarthome-postgres` (`postgres:16-alpine`, `5Gi` `longhorn-ssd`):** Dedicated Recorder DB (`ClusterIP:5432`) with OpenBao `ExternalSecret` (`apps/smarthome` → `POSTGRES_PASSWORD`, `OIDC_CLIENT_SECRET`; `apps/nextcloud` → `NC_PASSWORD`) and `NetworkPolicy` permitting TCP `5432` strictly from `smarthome` pods and k3s node/CNI CIDRs.
 - **Nightly `smarthome-backup` CronJob (`15 3 * * *`, `Forbid`, `podAffinity` to `home-assistant`, disabled on Cluster B):** Runs `pg_dump` + `/config` archive (preserving `.storage/` HomeKit pairing keys) → Nextcloud WebDAV `backup/smarthome` (retains 14).
-
-## Known Gaps
-- `vaultwarden/env/values_cluster_b.yaml` and `smarthome/env/values_cluster_b.yaml` set `replicaCount: 0` without `dr-*` `volumeName` overrides (relying on nightly Nextcloud WebDAV backups rather than Longhorn DR standby volumes).

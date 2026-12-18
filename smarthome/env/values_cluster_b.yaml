@@ -9,3 +9,5 @@ smarthome:
     storageClassName: longhorn-ssd
     configSize: 5Gi
     dbSize: 5Gi
+    configVolumeName: dr-smarthome-config-pvc
+    dbVolumeName: dr-smarthome-db-pvc

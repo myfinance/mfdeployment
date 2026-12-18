@@ -1,4 +1,24 @@
 {{- if .Values.monitoring.enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: internal-only-allowlist
+  labels:
+    app: grafana
+spec:
+  ipAllowList:
+    sourceRange:
+      - "192.168.100.0/24"   # Trusted LAN (VLAN 1)
+      - "10.10.0.0/24"       # WireGuard VPN subnet
+      - "10.42.0.0/16"       # Internal Kubernetes Pod network (k3s CNI)
+      - "10.43.0.0/16"       # Internal Kubernetes ClusterIP Service network
+      - "127.0.0.1/32"       # Localhost loopback
+      - "fd00::/8"           # Local IPv6 Unique Local Addresses
+      - "fe80::/10"          # IPv6 Link-Local addresses
+      - "::1/128"            # IPv6 Localhost loopback
+
+---
+
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,6 +41,18 @@ data:
         jsonData:
           httpMethod: POST
           prometheusType: Mimir
+      - name: Fallback Cluster (Mimir)
+        uid: mimir-peer
+        type: prometheus
+        access: proxy
+        url: http://{{ .Values.monitoring.peerIngressIp }}/prometheus
+        isDefault: false
+        jsonData:
+          httpMethod: POST
+          prometheusType: Mimir
+          httpHeaderName1: Host
+        secureJsonData:
+          httpHeaderValue1: mimir.{{ .Values.monitoring.peerMasterIp }}.nip.io
       - name: Loki
         uid: Loki
         type: loki
@@ -82,6 +114,9 @@ spec:
       app: grafana
   template:
     metadata:
+      annotations:
+        checksum/peer: {{ printf "%s-%s" .Values.monitoring.peerIngressIp .Values.monitoring.peerMasterIp | sha256sum }}
+        checksum/alerting-cfg: {{ toJson .Values.monitoring.grafana.alerting | sha256sum }}
       labels:
         app: grafana
     spec:
@@ -95,6 +130,7 @@ spec:
               value: admin
             - name: GF_SECURITY_ADMIN_PASSWORD
               value: "{{ .Values.monitoring.grafana.pw }}"
+            {{- if .Values.monitoring.grafana.alerting.enabled }}
             - name: GF_SMTP_ENABLED
               value: "{{ .Values.monitoring.grafana.smtp.enabled }}"
             - name: GF_SMTP_HOST
@@ -128,6 +164,10 @@ spec:
                 secretKeyRef:
                   name: monitoring-alerting-creds
                   key: ALERT_EMAIL_TO
+            {{- else }}
+            - name: GF_SMTP_ENABLED
+              value: "false"
+            {{- end }}
           ports:
             - containerPort: 3000
               name: web
@@ -145,8 +185,10 @@ spec:
               mountPath: /etc/grafana/provisioning/datasources
             - name: dashboards-provider-volume
               mountPath: /etc/grafana/provisioning/dashboards
+            {{- if .Values.monitoring.grafana.alerting.enabled }}
             - name: alerting-volume
               mountPath: /etc/grafana/provisioning/alerting
+            {{- end }}
             - name: dashboards-volume
               mountPath: /var/lib/grafana/dashboards
       volumes:
@@ -159,9 +201,11 @@ spec:
         - name: dashboards-provider-volume
           configMap:
             name: grafana-dashboards-provider
+        {{- if .Values.monitoring.grafana.alerting.enabled }}
         - name: alerting-volume
           configMap:
             name: grafana-alerting
+        {{- end }}
         - name: dashboards-volume
           configMap:
             name: grafana-dashboards
@@ -191,6 +235,7 @@ metadata:
     app: grafana
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-internal-only-allowlist@kubernetescrd"
 spec:
   ingressClassName: traefik
   rules:
@@ -204,4 +249,28 @@ spec:
                 name: grafana
                 port:
                   number: 80
+{{- if and .Values.monitoring.grafana.ingress .Values.monitoring.grafana.ingress.enabled }}
+
+---
+
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grafana-secure
+  labels:
+    app: grafana
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`{{ .Values.monitoring.grafana.ingress.host }}`) && PathPrefix(`/`)
+      kind: Rule
+      middlewares:
+        - name: internal-only-allowlist
+      services:
+        - name: grafana
+          port: 80
+  tls:
+    certResolver: default
+{{- end }}
 {{- end }}

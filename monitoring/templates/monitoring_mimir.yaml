@@ -175,4 +175,29 @@ spec:
       targetPort: 9009
   selector:
     app: mimir
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mimir
+  labels:
+    app: mimir
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-internal-only-allowlist@kubernetescrd"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: "mimir.{{ .Values.master_ip }}.nip.io"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mimir
+                port:
+                  number: 9009
 {{- end }}
