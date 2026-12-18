@@ -45,14 +45,11 @@ data:
         uid: mimir-peer
         type: prometheus
         access: proxy
-        url: http://{{ .Values.monitoring.peerIngressIp }}/prometheus
+        url: http://mimir.{{ .Values.monitoring.peerMasterIp }}.nip.io/prometheus
         isDefault: false
         jsonData:
           httpMethod: POST
           prometheusType: Mimir
-          httpHeaderName1: Host
-        secureJsonData:
-          httpHeaderValue1: mimir.{{ .Values.monitoring.peerMasterIp }}.nip.io
       - name: Loki
         uid: Loki
         type: loki
@@ -115,11 +112,15 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/peer: {{ printf "%s-%s" .Values.monitoring.peerIngressIp .Values.monitoring.peerMasterIp | sha256sum }}
+        checksum/peer: {{ printf "%s-%s-v2" .Values.monitoring.peerIngressIp .Values.monitoring.peerMasterIp | sha256sum }}
         checksum/alerting-cfg: {{ toJson .Values.monitoring.grafana.alerting | sha256sum }}
       labels:
         app: grafana
     spec:
+      hostAliases:
+        - ip: {{ .Values.monitoring.peerIngressIp | quote }}
+          hostnames:
+            - "mimir.{{ .Values.monitoring.peerMasterIp }}.nip.io"
       securityContext:
         fsGroup: 472
       containers:

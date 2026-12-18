@@ -34,7 +34,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
 - **Given** Grafana is exposed via HTTPS `IngressRoute` `grafana-secure` (`monitoring.hfischer.org`, Let's Encrypt `certResolver: default`, `internal-only-allowlist` permitting LAN `192.168.100.0/24` + WireGuard VPN `10.10.0.0/24` + k3s CIDRs) as well as HTTP `grafana.<master_ip>.nip.io`,
 - **When** Sophos DNS points `monitoring.hfischer.org` to `active_ingress_ip` (`.30` Cluster A normal / `.40` Cluster B failover),
 - **Then**:
-  1. Grafana is provisioned with three datasources: `Mimir` (`uid: mimir`, default — active cluster metrics), `Fallback Cluster (Mimir)` (`uid: mimir-peer` — peer cluster metrics via `http://<peerIngressIp>/prometheus` with `Host: mimir.<peerMasterIp>.nip.io`), and `Loki` (`uid: Loki` — active cluster logs).
+  1. Grafana is provisioned with three datasources: `Mimir` (`uid: mimir`, default — active cluster metrics), `Fallback Cluster (Mimir)` (`uid: mimir-peer` — peer cluster metrics via `http://mimir.<peerMasterIp>.nip.io/prometheus`, resolved locally via `hostAliases` to `<peerIngressIp>` with zero external DNS dependency), and `Loki` (`uid: Loki` — active cluster logs).
   2. **Critical alerts** route to **both Slack and Email** (`slack-and-email`):
      - `Backup or Batch Job Failed`: `(kube_job_status_failed > 0) and on(namespace, job_name) ((time() - kube_job_status_start_time) < 86400)` for `1m`
      - `Longhorn Recurring Backup Failed`: Loki `sum by (pod) (count_over_time({namespace="longhorn-system"} |= "Failed to run volume job" [15m])) > 0` for `1m`
