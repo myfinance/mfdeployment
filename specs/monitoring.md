@@ -31,7 +31,7 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
   2. `alloy-logs` tails container logs local to its `NODE_NAME` and pushes them to the local Loki.
 
 ### REQ-MON-04: `monitoring.hfischer.org` Routing, Cross-Cluster Datasource & Unified Alerting
-- **Given** Grafana is exposed via HTTPS `IngressRoute` `grafana-secure` (`monitoring.hfischer.org`, Let's Encrypt `certResolver: default`, `internal-only-allowlist` permitting LAN `192.168.100.0/24` + WireGuard VPN `10.10.0.0/24` + k3s CIDRs) as well as HTTP `grafana.<master_ip>.nip.io`,
+- **Given** Grafana (`strategy: Recreate` for Longhorn RWO `grafana-pvc`) is exposed via HTTPS `IngressRoute` `grafana-secure` (`monitoring.hfischer.org`, Let's Encrypt `certResolver: default`, `internal-only-allowlist` permitting LAN `192.168.100.0/24` + WireGuard VPN `10.10.0.0/24` + k3s CIDRs) as well as HTTP `grafana.<master_ip>.nip.io`,
 - **When** Sophos DNS points `monitoring.hfischer.org` to `active_ingress_ip` (`.30` Cluster A normal / `.40` Cluster B failover),
 - **Then**:
   1. Grafana is provisioned with three datasources: `Mimir` (`uid: mimir`, default — active cluster metrics), `Fallback Cluster (Mimir)` (`uid: mimir-peer` — peer cluster metrics via `http://mimir.<peerMasterIp>.nip.io/prometheus`, resolved locally via `hostAliases` to `<peerIngressIp>` with zero external DNS dependency), and `Loki` (`uid: Loki` — active cluster logs).
