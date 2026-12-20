@@ -8,7 +8,7 @@ monitoring:
     storageClassName: longhorn-ssd
   externalSecret:
     minioEnabled: false
-    alertingEnabled: true
+    alertingEnabled: false
   minio:
     auth:
       rootUser: "longhorn"
@@ -16,5 +16,5 @@ monitoring:
   grafana:
     pw: vulkan
     alerting:
-      enabled: true
+      enabled: false
       drStandbyAlertEnabled: false
