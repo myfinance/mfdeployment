@@ -22,7 +22,8 @@ mfmongo:
   backupStorageClassName: longhorn-ssd
 
 keycloak:
-  issuerUri: "https://keycloak.hfischer.org/realms/myfinance"
+  realm: "home"
+  issuerUri: "https://keycloak.hfischer.org/realms/home"
 
 ingressRoute:
   enabled: true
@@ -37,6 +38,8 @@ mffrontend:
           "identifier": "prod",
           "backendurl": "https://myfinance.hfischer.org",
           "openidurl": "https://keycloak.hfischer.org",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "wss://myfinance.hfischer.org/ws/logs"
         }
       ],

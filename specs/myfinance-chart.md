@@ -18,7 +18,7 @@ Deployment of the full MyFinance stack (`mffrontend`, `mfcomposite`, `mflogstrea
   - `PathPrefix('/ws')` → `mflogstream:30036`
   - `PathPrefix('/')` → `mffrontend:80`
 - **HTTP `Ingress` (`web`):** `myfinance<stage>.<master_ip>.nip.io`, `mfcomposite<stage>.<master_ip>.nip.io`, `mflogstream<stage>.<master_ip>.nip.io`.
-- **OIDC Split-Horizon:** `mfcomposite` validates token `iss` against external `jwt.issuer-uri` (`https://keycloak.hfischer.org/realms/myfinance` in prod) while fetching keys from internal `http://keycloak.keycloak:8080/realms/myfinance/protocol/openid-connect/certs` to avoid hairpin NAT.
+- **OIDC Split-Horizon:** `mfcomposite` validates token `iss` against external `jwt.issuer-uri` (`https://keycloak.hfischer.org/realms/home` in prod, driven by `keycloak.realm` / `keycloak.issuerUri`) while fetching keys from internal `http://keycloak.keycloak:8080/realms/<realm>/protocol/openid-connect/certs` to avoid hairpin NAT. `mffrontend` receives `realm` and `clientId` via runtime `config.json` (`mffrontend.config`).
 
 ### REQ-MFD-03: Internal Service Wiring, MongoDB & Scheduled Jobs
 - `mfcomposite:7009` calls `mfinstruments:7001`, `mftransactions:7002`, `mfmarketdata:7003`, `mfvaluation:7004`, `mfsecuritymetrics:7005`, and `mfrabbitmq:5672`.

@@ -66,6 +66,8 @@ mffrontend:
           "identifier": "local",
           "backendurl": "http://localhost:30030",
           "openidurl": "http://localhost:30024",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "ws://localhost:30036/ws/logs"
         },
         {
@@ -73,6 +75,8 @@ mffrontend:
           "identifier": "dev",
           "backendurl": "http://localhost:30030",
           "openidurl": "http://192.168.100.73:30024",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "ws://localhost:30036/ws/logs"
         },
         {
@@ -93,6 +97,7 @@ mfshell:
   enabled: false
 
 keycloak:
+  realm: "home"
   issuerUri: ""
 
 ingressRoute:

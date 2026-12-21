@@ -18,6 +18,9 @@ mfmongo:
   backupenabled: false
   storageClassName: longhorn-ssd
   backupStorageClassName: longhorn-ssd 
+keycloak:
+  realm: "home"
+
 mffrontend:
   config: |
     {
@@ -27,6 +30,8 @@ mffrontend:
           "identifier": "test",
           "backendurl": "http://mfcompositetest.192.168.100.85.nip.io",
           "openidurl": "http://keycloak.192.168.100.85.nip.io",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "ws://mflogstreamtest.192.168.100.85.nip.io/ws/logs"
         }
       ],

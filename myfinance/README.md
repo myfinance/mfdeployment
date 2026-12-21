@@ -41,7 +41,7 @@ flowchart LR
     Traefik -- "PathPrefix('/')" --> Frontend["mffrontend:80\n(Angular static files)"]
     Traefik -- "PathPrefix('/mf')" --> Composite["mfcomposite:7009\n(REST API)"]
     Traefik -- "PathPrefix('/ws')" --> Logstream["mflogstream:30036\n(WebSocket logs)"]
-    Client -- "OAuth2 Login\n(/realms/myfinance)" --> Keycloak["keycloak.hfischer.org\n(Keycloak Realm 'myfinance')"]
+    Client -- "OAuth2 Login\n(/realms/home)" --> Keycloak["keycloak.hfischer.org\n(Keycloak Realm 'home')"]
 ```
 
 - **`PathPrefix('/')`**: Serves the Angular frontend application.
@@ -72,7 +72,8 @@ ingressRoute:
 
 # OAuth2 Issuer for token validation
 keycloak:
-  issuerUri: "https://keycloak.hfischer.org/realms/myfinance"
+  realm: "home"
+  issuerUri: "https://keycloak.hfischer.org/realms/home"
 
 # Runtime configuration mounted into /usr/share/nginx/html/config/config.json
 mffrontend:
@@ -84,6 +85,8 @@ mffrontend:
           "identifier": "prod",
           "backendurl": "https://myfinance.hfischer.org",
           "openidurl": "https://keycloak.hfischer.org",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "wss://myfinance.hfischer.org/ws/logs"
         }
       ],
@@ -95,20 +98,22 @@ mffrontend:
 
 ## 4. Authentication (Keycloak)
 
-1. **Realm**: `myfinance` (managed via OpenTofu in `infrastructure/opentofu/keycloak/myfinance.tf`).
+1. **Realm**: `home` (managed via OpenTofu in `infrastructure/opentofu/keycloak/client_myfinance.tf`; configurable at runtime via `keycloak.realm` and `mffrontend.config`).
 2. **Client**: `mfclient` (Public client with Direct Access Grants enabled).
 3. **Redirect URIs**: Must include:
    - `https://myfinance.hfischer.org/*`
    - `http://myfinance*.192.168.100.81.nip.io/*`
+   - `http://myfinance*.192.168.100.85.nip.io/*`
    - `http://localhost/*`
-4. **Token Validation**: The backend (`mfcomposite`) validates the JWT token against `spring.security.oauth2.resourceserver.jwt.issuer-uri`. Because the browser retrieves tokens from `https://keycloak.hfischer.org/realms/myfinance`, the token issuer claim `iss` matches `keycloak.issuerUri`. JWKs for signature verification are retrieved internally from Keycloak (`http://keycloak.keycloak:8080/...`) to bypass external hairpin routing.
+   - `http://localhost:4200/*`
+4. **Token Validation**: The backend (`mfcomposite`) validates the JWT token against `spring.security.oauth2.resourceserver.jwt.issuer-uri`. Because the browser retrieves tokens from `https://keycloak.hfischer.org/realms/home`, the token issuer claim `iss` matches `keycloak.issuerUri`. JWKs for signature verification are retrieved internally from Keycloak (`http://keycloak.keycloak:8080/...`) to bypass external hairpin routing.
 
 ---
 
 ## 5. Deployment Workflow (GitOps)
 
 1. **Apply Keycloak changes**:
-   Update `infrastructure/opentofu/keycloak/myfinance.tf` and run the OpenTofu Semaphore template to update Keycloak client URIs.
+   Update `infrastructure/opentofu/keycloak/client_myfinance.tf` and run the OpenTofu Semaphore template to update Keycloak client URIs.
 2. **Commit and Push to Git**:
    Commit changes in `mfdeployment` to the `dev` branch.
 3. **ArgoCD Sync**:

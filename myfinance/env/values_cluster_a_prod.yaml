@@ -29,7 +29,8 @@ mfmongo:
     url: "http://nextcloud.nextcloud.svc.cluster.local"
     user: "admin"
 keycloak:
-  issuerUri: "https://keycloak.hfischer.org/realms/myfinance"
+  realm: "home"
+  issuerUri: "https://keycloak.hfischer.org/realms/home"
 
 ingressRoute:
   enabled: true
@@ -44,6 +45,8 @@ mffrontend:
           "identifier": "prod",
           "backendurl": "https://myfinance.hfischer.org",
           "openidurl": "https://keycloak.hfischer.org",
+          "realm": "home",
+          "clientId": "mfclient",
           "logstreamurl": "wss://myfinance.hfischer.org/ws/logs"
         }
       ],
