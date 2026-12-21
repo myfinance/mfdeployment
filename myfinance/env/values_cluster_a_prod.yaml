@@ -18,6 +18,8 @@ mfshell:
 mfmongo:
   createPvc: true
   volumeName: pvc-4b773b66-1bde-4e0d-9afa-2fd94d173fa7
+  external_port: 27017
+  externalLoadBalancerIp: "192.168.100.33"
   backupenabled: true
   backuptarget: backup/prodclustera
   storageClassName: longhorn-ssd

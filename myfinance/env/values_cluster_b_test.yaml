@@ -13,6 +13,8 @@ mfshell:
 
 mfmongo:
   db_pw: vulkan
+  external_port: 27018
+  externalLoadBalancerIp: "192.168.100.41"
   backupenabled: false
   storageClassName: longhorn-ssd
   backupStorageClassName: longhorn-ssd 

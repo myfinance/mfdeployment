@@ -18,6 +18,8 @@ mfmongo:
   db_name: mfmongo
   db_pw: vulkan
   db_port: 27017
+  external_port: 27017
+  externalLoadBalancerIp: ""
   db_url: mfdb
   pvc: mfmongopvc
   backup_pvc: mfmongobackuppvc
