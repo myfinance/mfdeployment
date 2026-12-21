@@ -3,7 +3,7 @@ mfrabbitmq:
 mfmongo:
   image: mongo:7.0
 mfframework:
-  imageversion: 0.24.0-alpha-7c4cc08c6668b7bc447aa8b46751489b2c75a968
+  imageversion: 0.24.0-alpha-785e6e62bc06d11e3bb7dae5175efeb71c9d771e
 mfinstruments:
   imageversion: 0.24.0-alpha--c13b70fb6dc07a9cd9551c5a255cf4bb59f6a7f3
 mftransactions:
