@@ -10,7 +10,7 @@ Deployment of the full MyFinance stack (`mffrontend`, `mfcomposite`, `mflogstrea
 - **Then**:
   - `myfinance-prod` merges `values.yaml` → `env/values_<cluster>_prod.yaml` → **shared** `versions/versions_prod.yaml` so Cluster A and Cluster B always run identical prod image tags.
   - `myfinance-test` merges `values.yaml` → `env/values_<cluster>_test.yaml` → **shared** `versions/versions_test.yaml` (updated automatically by Tekton so Cluster A & B test stay in sync). Cluster A test enables `mfmarketdata.mockEnabled: true` (`marketdata.mock.enabled=true`, `retry-delay-ms=0`) to mock Alpha Vantage imports for UAT.
-  - Cluster B prod runs in DR standby (`replicaCount: 0`, `mfshell.enabled: false`, `mfmongo.backupenabled: false`, `mfmongo.volumeName: dr-prod-mfmongopvc`).
+  - Cluster B prod runs in DR standby (`replicaCount: 0`, `mfshell.enabled: false`, `mfmongo.backupenabled: false`, `mfmongo.volumeName: dr-prod-mfmongopvc`). Cluster B test also stays scaled to `replicaCount: 0` while Cluster B's Nexus is in DR standby to avoid `ImagePullBackOff` when Tekton updates `versions_test.yaml`.
 
 ### REQ-MFD-02: Traefik Routing & Split-Horizon OIDC
 - **Prod (`ingressRoute.enabled: true`):** Single Traefik `IngressRoute` (`mffrontend-secure`, `websecure`, Let's Encrypt `default`) on `myfinance.hfischer.org`:
