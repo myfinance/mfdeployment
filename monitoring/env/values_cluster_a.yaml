@@ -7,7 +7,6 @@ monitoring:
   persistence:
     storageClassName: longhorn-ssd
   grafana:
-    pw: vulkan
     alerting:
       enabled: true
       drStandbyAlertEnabled: true

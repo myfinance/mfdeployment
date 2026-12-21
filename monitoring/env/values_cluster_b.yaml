@@ -9,12 +9,14 @@ monitoring:
   externalSecret:
     minioEnabled: false
     alertingEnabled: false
+    grafanaAuthEnabled: false
   minio:
     auth:
       rootUser: "longhorn"
       rootPassword: "longhornbackup123"
   grafana:
-    pw: vulkan
+    oauth:
+      enabled: false
     alerting:
       enabled: false
       drStandbyAlertEnabled: false

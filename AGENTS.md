@@ -19,7 +19,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 | `metallb/` | `metallb` | `IPAddressPool` & `L2Advertisement` (Cluster A `.30`/`.39`, Cluster B `.40`/`.49`) |
 | `minio/` | `minio-system` | MinIO object storage (Longhorn backups), bucket job |
 | `backup/` | `default` | Automated backup CronJobs (DB, Kopia + UI, Synology, Google Drive) |
-| `monitoring/` | `monitoring` | Mimir, Loki (MinIO S3), Grafana Alloy, `kube-state-metrics`, Node Exporter, Grafana (`monitoring.hfischer.org`, cross-cluster `mimir-peer`, Unified Alerting: Slack + IONOS SMTP, 5 dashboards incl. DR Standby) |
+| `monitoring/` | `monitoring` | Mimir, Loki (MinIO S3), Grafana Alloy, `kube-state-metrics`, Node Exporter, Grafana (`monitoring.hfischer.org`, Keycloak OIDC + OpenBao break-glass admin, cross-cluster `mimir-peer`, Unified Alerting: Slack + IONOS SMTP, 5 dashboards incl. DR Standby) |
 | `nextcloud/` | `nextcloud` | Nextcloud + `setup-configmap.yaml` (OIDC group folder mapping; mounted via `subPath` — requires pod restart after sync) |
 | `immich/` | `immich` | Immich server, ML, Postgres, Redis |
 | `paperless/` | `paperless` | Paperless-ngx, Postgres, Redis |

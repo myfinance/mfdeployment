@@ -11,8 +11,8 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
 - **Given** MinIO (`minio.minio-system.svc.cluster.local:9000`) is running on both clusters and OpenBao (`ClusterSecretStore: openbao-backend`) is active on Cluster A (and in `replicaCount: 0` standby on Cluster B),
 - **When** ArgoCD syncs the `monitoring` chart,
 - **Then**:
-  1. **Cluster A (`externalSecret.minioEnabled: true`, `alertingEnabled: true`):** `ExternalSecret`s (`sync-wave: "-1"`) create `monitoring-minio-creds` from OpenBao `storage/minio` (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`) and `monitoring-alerting-creds` from OpenBao `apps/monitoring` (`SLACK_WEBHOOK_URL`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_TO`).
-  2. **Cluster B Standby (`externalSecret.minioEnabled: false`, `alertingEnabled: false`, `grafana.alerting.enabled: false`):** Renders a local Kubernetes `Secret` `monitoring-minio-creds` matching Cluster B's local MinIO (`longhorn`) and disables alerting provisioning while OpenBao is at `replicaCount: 0` so ArgoCD syncs `monitoring` cleanly (`Healthy`) 24/7. During failover, `dr_switch.sh failover` toggles `alertingEnabled: true` and `grafana.alerting.enabled: true` once OpenBao is active on Cluster B (and reverts them on failback).
+  1. **Cluster A (`externalSecret.minioEnabled: true`, `alertingEnabled: true`, `grafanaAuthEnabled: true`):** `ExternalSecret`s (`sync-wave: "-1"`) create `monitoring-minio-creds` from OpenBao `storage/minio` (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`), `monitoring-alerting-creds` from OpenBao `apps/monitoring` (`SLACK_WEBHOOK_URL`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_TO`), and `monitoring-grafana-creds` from OpenBao `apps/monitoring` (`GRAFANA_ADMIN_PASSWORD`, `GRAFANA_OAUTH_CLIENT_SECRET`).
+  2. **Cluster B Standby (`externalSecret.minioEnabled: false`, `alertingEnabled: false`, `grafanaAuthEnabled: false`, `grafana.oauth.enabled: false`, `grafana.alerting.enabled: false`):** Renders a local Kubernetes `Secret` `monitoring-minio-creds` matching Cluster B's local MinIO (`longhorn`) and disables alerting provisioning and OpenBao-backed Grafana OIDC/admin password sync while OpenBao is at `replicaCount: 0` so ArgoCD syncs `monitoring` cleanly (`Healthy`) 24/7. During failover, `dr_switch.sh failover` toggles `alertingEnabled: true`, `grafanaAuthEnabled: true`, `grafana.oauth.enabled: true`, and `grafana.alerting.enabled: true` once OpenBao is active on Cluster B (and reverts them on failback).
   3. The `monitoring-minio-buckets` Job (`sync-wave: "0"`, `amazon/aws-cli`) idempotently ensures the 5 S3 buckets exist in MinIO (`mimir-blocks`, `mimir-ruler`, `mimir-alertmanager`, `loki-chunks`, `loki-ruler`) before Mimir and Loki start (`sync-wave: "1"`).
 
 ### REQ-MON-02: Metrics & Log Storage (Mimir & Loki on MinIO)
@@ -30,18 +30,19 @@ Desired-state contract for the `monitoring/` Helm chart deployed by ArgoCD into 
   1. `alloy-cluster` scrapes `node-exporter`, `kube-state-metrics`, `kubelet` (`/metrics` for `kubelet_volume_stats_*`), `cAdvisor` (`/metrics/cadvisor`), and `longhorn-backend`, forwarding metrics to the local Mimir via `prometheus.remote_write`.
   2. `alloy-logs` tails container logs local to its `NODE_NAME` and pushes them to the local Loki.
 
-### REQ-MON-04: `monitoring.hfischer.org` Routing, Cross-Cluster Datasource & Unified Alerting
+### REQ-MON-04: `monitoring.hfischer.org` Routing, Keycloak OIDC, Cross-Cluster Datasource & Unified Alerting
 - **Given** Grafana (`strategy: Recreate` for Longhorn RWO `grafana-pvc`) is exposed via HTTPS `IngressRoute` `grafana-secure` (`monitoring.hfischer.org`, Let's Encrypt `certResolver: default`, `internal-only-allowlist` permitting LAN `192.168.100.0/24` + WireGuard VPN `10.10.0.0/24` + k3s CIDRs) as well as HTTP `grafana.<master_ip>.nip.io`,
 - **When** Sophos DNS points `monitoring.hfischer.org` to `active_ingress_ip` (`.30` Cluster A normal / `.40` Cluster B failover),
 - **Then**:
-  1. Grafana is provisioned with three datasources: `Mimir` (`uid: mimir`, default — active cluster metrics), `Fallback Cluster (Mimir)` (`uid: mimir-peer` — peer cluster metrics via `http://mimir.<peerMasterIp>.nip.io/prometheus`, resolved locally via `hostAliases` to `<peerIngressIp>` with zero external DNS dependency), and `Loki` (`uid: Loki` — active cluster logs).
-  2. **Critical alerts** route to **both Slack and Email** (`slack-and-email`):
+  1. **Authentication:** Grafana uses Keycloak Generic OAuth (`realm: home`, `client_id: grafana`, PKCE + refresh tokens, `GF_SERVER_ROOT_URL=https://monitoring.hfischer.org` when enabled) mapping `familyadmin` → `GrafanaAdmin` and all other authenticated users → `Viewer` (`allowAssignGrafanaAdmin: true`, `allowSignUp: true`, `autoLogin: false`). The local `admin` login form remains enabled (`GF_AUTH_DISABLE_LOGIN_FORM=false`) as a break-glass fallback with its password sourced from OpenBao (`monitoring-grafana-creds/GRAFANA_ADMIN_PASSWORD`) — no plaintext password is stored in Git.
+  2. Grafana is provisioned with three datasources: `Mimir` (`uid: mimir`, default — active cluster metrics), `Fallback Cluster (Mimir)` (`uid: mimir-peer` — peer cluster metrics via `http://mimir.<peerMasterIp>.nip.io/prometheus`, resolved locally via `hostAliases` to `<peerIngressIp>` with zero external DNS dependency), and `Loki` (`uid: Loki` — active cluster logs).
+  3. **Critical alerts** route to **both Slack and Email** (`slack-and-email`):
      - `Backup or Batch Job Failed`: `(kube_job_status_failed > 0) and on(namespace, job_name) ((time() - kube_job_status_start_time) < 86400)` for `1m`
      - `Longhorn Recurring Backup Failed`: Loki `sum by (pod) (count_over_time({namespace="longhorn-system"} |= "Failed to run volume job" [15m])) > 0` for `1m`
      - `PVC Disk Space Exhaustion (< 15% free)`: `100 * (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) < 15` for `5m`
      - `Fallback Cluster B DR Standby Not Ready` (`drStandbyAlertEnabled: true` on Cluster A): queries `mimir-peer` (`noDataState: Alerting`, `execErrState: Alerting`, `for: 5m`) verifying all `16` `dr-*` Standby volumes on Cluster B are `healthy`, `minio-system` is Ready, and all 3 Longhorn worker nodes on Cluster B are Ready.
      - `Longhorn DR Backup Missing or Stale (>30h)` (`drStandbyAlertEnabled: true` on Cluster A): alerts (`for: 5m`) if any of the `16` critical primary PVCs has `time() - longhorn_volume_last_backup_at > 108000`.
-  3. **Warning alerts** route to **Slack** (`slack-primary`): `Container OOMKilled`, `Pod CrashLoopBackOff`, `Pod Stuck Not Ready`, and `MyFinance Prod Log Error Spike`.
+  4. **Warning alerts** route to **Slack** (`slack-primary`): `Container OOMKilled`, `Pod CrashLoopBackOff`, `Pod Stuck Not Ready`, and `MyFinance Prod Log Error Spike`.
 
 ### REQ-MON-05: Provisioned Dashboards (5)
 - **Given** Grafana mounts ConfigMap `grafana-dashboards` at `/var/lib/grafana/dashboards`,
