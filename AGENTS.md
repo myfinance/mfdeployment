@@ -25,7 +25,7 @@ Every top-level directory is a standalone Helm chart synced by ArgoCD (`automate
 | `paperless/` | `paperless` | Paperless-ngx, Postgres, Redis |
 | `vaultwarden/` | `vaultwarden` | Vaultwarden, backup CronJob, NetworkPolicy, ingress |
 | `wireguard/` | `wireguard` | WireGuard VPN, NetworkPolicy, ingress |
-| `smarthome/` | `smarthome` | Home Assistant (`hostNetwork: true`, `home.hfischer.org`), PostgreSQL recorder DB, NetworkPolicy, OpenBao `ExternalSecret`, nightly backup CronJob |
+| `smarthome/` | `smarthome` | Home Assistant (`hostNetwork: true`, `home.hfischer.org`), `matterjs-server` sidecar (`127.0.0.1:5580`, `subPath: matter-server`), PostgreSQL recorder DB, NetworkPolicy, OpenBao `ExternalSecret`, nightly backup CronJob |
 
 ## Guardrails
 - Always use `--kubeconfig ~/.kube/config-k3s` for read-only `kubectl` checks; never run `kubectl apply` directly.

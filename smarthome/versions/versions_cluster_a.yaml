@@ -1,3 +1,4 @@
 smarthome:
   image: ghcr.io/home-assistant/home-assistant:stable
   pgimage: postgres:16-alpine
+  matterImage: ghcr.io/matter-js/matterjs-server:stable

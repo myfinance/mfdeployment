@@ -108,6 +108,13 @@ spec:
               for f in automations.yaml scripts.yaml scenes.yaml; do
                 [ -f "/config/${f}" ] || touch "/config/${f}"
               done
+{{- if and .Values.smarthome.matter .Values.smarthome.matter.enabled }}
+              MATTER_DIR="/config/{{ .Values.smarthome.matter.storageSubPath | default "matter-server" }}"
+              echo "Ensuring Matter Server storage directory ${MATTER_DIR} (1000:1000)..."
+              mkdir -p "${MATTER_DIR}"
+              chown -R 1000:1000 "${MATTER_DIR}"
+              chmod 750 "${MATTER_DIR}"
+{{- end }}
 
               if [ ! -f /config/.storage/http ]; then
                 echo "Pre-seeding .storage/http stable reverse proxy config (prevents HA 2026.x 5-min revert)..."
@@ -203,6 +210,48 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 10
             timeoutSeconds: 5
+{{- if and .Values.smarthome.matter .Values.smarthome.matter.enabled }}
+        - name: {{ .Values.smarthome.matter.name | default "matter-server" }}
+          image: {{ .Values.smarthome.matterImage | default "ghcr.io/matter-js/matterjs-server:stable" }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+          args:
+            - --storage-path
+            - /data
+            - --primary-interface
+            - {{ .Values.smarthome.matter.primaryInterface | default "eth0" | quote }}
+            - --listen-address
+            - {{ .Values.smarthome.matter.listenAddress | default "127.0.0.1" | quote }}
+            - --port
+            - {{ .Values.smarthome.matter.port | default 5580 | quote }}
+          env:
+            - name: TZ
+              value: {{ .Values.smarthome.timezone | default "Europe/Berlin" | quote }}
+          resources:
+            {{- toYaml .Values.smarthome.matter.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /data
+              subPath: {{ .Values.smarthome.matter.storageSubPath | default "matter-server" }}
+          livenessProbe:
+            tcpSocket:
+              host: {{ .Values.smarthome.matter.listenAddress | default "127.0.0.1" | quote }}
+              port: {{ .Values.smarthome.matter.port | default 5580 }}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              host: {{ .Values.smarthome.matter.listenAddress | default "127.0.0.1" | quote }}
+              port: {{ .Values.smarthome.matter.port | default 5580 }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+{{- end }}
       volumes:
         - name: config
           persistentVolumeClaim:

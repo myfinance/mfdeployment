@@ -15,6 +15,21 @@ smarthome:
         cpu: 200m
         memory: 512Mi
 
+  matter:
+    enabled: true
+    name: matter-server
+    port: 5580
+    listenAddress: "127.0.0.1"
+    primaryInterface: "eth0"
+    storageSubPath: "matter-server"
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 50m
+        memory: 128Mi
+
   postgres:
     name: smarthome-postgres
     pvc: smarthome-db-pvc
